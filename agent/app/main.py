@@ -152,5 +152,14 @@ async def wa_logout():
     return await gateway_call("/logout")
 
 
+class WebFiles(StaticFiles):
+    """UI files revalidate on every load (cheap ETag check), so an upgrade never runs stale JS."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["cache-control"] = "no-cache"
+        return response
+
+
 if WEB_DIR.is_dir():
-    app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
+    app.mount("/", WebFiles(directory=WEB_DIR, html=True), name="web")

@@ -162,6 +162,8 @@ async def test_llm_failure_tells_the_owner(client, fake_llm):
     await configure(http)
     await inbound(http, "M1", "halo")  # no queued response: the fake raises
     assert gateway.sent[0]["text"] == transport.LLM_DOWN
+    ov = (await http.get("/api/overview")).json()
+    assert ov["replies_24h"]["errors"] == 1 and "503" in ov["replies_24h"]["last_error"]
 
 
 async def test_connection_test_and_models_use_saved_key(client, fake_llm):
@@ -187,6 +189,9 @@ async def test_overview_and_chats(client, fake_llm):
     assert ov["assistant"]["configured"] is True
     assert ov["stats"]["received_today"] == 1 and ov["stats"]["sent_today"] == 1
     assert [m["content"] for m in ov["recent"]] == ["hi there", "hello"]
+    assert ov["replies_24h"]["replies"] == 1 and ov["replies_24h"]["errors"] == 0
+    assert ov["replies_24h"]["avg_ms"] is not None and ov["replies_24h"]["p95_ms"] is not None
+    assert len(ov["hourly"]) == 24 and ov["hourly"][-1]["received"] == 1 and ov["hourly"][-1]["sent"] == 1
     chats = (await http.get("/api/chats")).json()["chats"]
     assert chats[0]["jid"] == JID and chats[0]["messages"] == 2
     msgs = (await http.get(f"/api/chats/{JID}")).json()

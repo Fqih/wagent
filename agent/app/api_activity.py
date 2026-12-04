@@ -22,8 +22,21 @@ async def overview():
         p["timezone"])
     recent = await db.pool().fetch(
         "SELECT jid, role, content, created_at FROM messages ORDER BY created_at DESC, id DESC LIMIT 8")
+    replies = await db.pool().fetchrow(
+        "SELECT count(*) AS replies, count(error) AS errors, round(avg(latency_ms)) AS avg_ms,"
+        " percentile_disc(0.95) WITHIN GROUP (ORDER BY latency_ms) AS p95_ms,"
+        " (array_agg(error ORDER BY created_at DESC) FILTER (WHERE error IS NOT NULL))[1] AS last_error"
+        " FROM messages WHERE role = 'assistant' AND latency_ms IS NOT NULL"
+        " AND created_at > now() - interval '24 hours'")
+    hourly = await db.pool().fetch(
+        "SELECT h AS hour, count(m.id) FILTER (WHERE m.role = 'user') AS received,"
+        " count(m.id) FILTER (WHERE m.role = 'assistant') AS sent"
+        " FROM generate_series(date_trunc('hour', now()) - interval '23 hours', date_trunc('hour', now()),"
+        " interval '1 hour') AS h LEFT JOIN messages m ON date_trunc('hour', m.created_at) = h GROUP BY h ORDER BY h")
     saved_llm = await db.get_setting("llm", {})
     return {
+        "replies_24h": {**dict(replies), "avg_ms": int(replies["avg_ms"]) if replies["avg_ms"] is not None else None},
+        "hourly": [dict(r) for r in hourly],
         "whatsapp": {"state": wa.get("state"), "me": wa.get("me")},
         "assistant": {"name": p["name"], "model": saved_llm.get("model", ""),
                       "configured": bool(saved_llm.get("base_url") and saved_llm.get("model"))},

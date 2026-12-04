@@ -45,12 +45,7 @@
       <section id="overview" hidden>
         <h1>Overview</h1>
         <p id="overview-error" class="error" role="alert"></p>
-        <div id="overview-cards" class="stats"></div>
-        <div id="overview-setup"></div>
-        <section class="card">
-          <h2>Recent messages</h2>
-          <ul id="overview-recent" class="list"></ul>
-        </section>
+        <div id="overview-grid" class="bento"></div>
       </section>
 
       <section id="chats" hidden>
@@ -68,7 +63,8 @@
 
       <section id="assistant" hidden>
         <h1>Assistant</h1>
-        <form id="llm-form" class="card">
+        <div class="bento">
+        <form id="llm-form" class="card span-2">
           <h2>LLM connection <span id="llm-badge" class="badge"></span></h2>
           <p class="muted">Any OpenAI-compatible API: 9Router, OpenRouter, OpenAI, Ollama, LiteLLM. The key is stored encrypted on your server and never shown again.</p>
           <label>Base URL
@@ -97,7 +93,7 @@
           <p id="llm-msg" role="status"></p>
         </form>
 
-        <form id="persona-form" class="card">
+        <form id="persona-form" class="card span-2">
           <h2>Personality</h2>
           <div class="grid2">
             <label>Name
@@ -134,6 +130,7 @@
           <p id="persona-msg" role="status"></p>
           <pre id="prompt-preview" class="preview" hidden></pre>
         </form>
+        </div>
       </section>
 
       <section id="whatsapp" class="card" hidden>

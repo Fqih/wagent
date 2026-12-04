@@ -5,6 +5,7 @@ Inbound messages are deduplicated by wa_msg_id (DB unique key) and handled one a
 import asyncio
 import logging
 import os
+import time
 
 import httpx
 
@@ -35,13 +36,14 @@ gateway = _gateway  # replaced by a fake in tests and scripts/mock_wa.py runs
 
 
 async def send(jid: str, text: str | None = None, file_path: str | None = None, mime: str | None = None,
-               filename: str | None = None, quoted_id: str | None = None) -> str:
+               filename: str | None = None, quoted_id: str | None = None,
+               latency_ms: int | None = None, error: str | None = None) -> str:
     body = {"jid": jid, "text": text, "file_path": file_path, "mime": mime, "filename": filename,
             "quoted_id": quoted_id}
     res = await gateway("/send", {k: v for k, v in body.items() if v is not None})
     await db.pool().execute(
-        "INSERT INTO messages (wa_msg_id, jid, role, content) VALUES ($1, $2, 'assistant', $3) "
-        "ON CONFLICT (wa_msg_id) DO NOTHING", res["id"], jid, text or f"[file] {filename or file_path}")
+        "INSERT INTO messages (wa_msg_id, jid, role, content, latency_ms, error)"
+        " VALUES ($1, $2, 'assistant', $3, $4, $5) ON CONFLICT (wa_msg_id) DO NOTHING", res["id"], jid, text or f"[file] {filename or file_path}", latency_ms, error)
     return res["id"]
 
 
@@ -49,13 +51,15 @@ LLM_DOWN = "I could not reach the LLM right now. Check Assistant in the dashboar
 
 
 async def handler(msg: dict) -> None:
+    started, error = time.monotonic(), None
     try:
         text = await agent.reply(msg["jid"])
     except llm.LLMError as err:
         log.warning("llm failed for %s: %s", msg["wa_msg_id"], err)
-        text = LLM_DOWN
+        text, error = LLM_DOWN, str(err)[:500]
     if text:
-        await send(msg["jid"], text=text, quoted_id=msg["wa_msg_id"])
+        await send(msg["jid"], text=text, quoted_id=msg["wa_msg_id"],
+                   latency_ms=round((time.monotonic() - started) * 1000), error=error)
 
 
 async def on_message(msg: dict) -> bool:

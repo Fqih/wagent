@@ -6,7 +6,7 @@ import httpx
 
 from app import crypto, db
 
-TIMEOUT = 90
+TIMEOUT = httpx.Timeout(90, connect=10)  # fail fast on a wrong host, wait for slow models
 
 
 class LLMError(Exception):
