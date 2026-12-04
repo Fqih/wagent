@@ -55,7 +55,9 @@ def system_prompt(p: dict, now: datetime) -> str:
         "ISO 8601 in the owner's local time.\n"
         "- Money is whole rupiah: 25rb / 25k = 25000, 1,5jt = 1500000. Totals come only from sum_transactions "
         "or budget_status.\n"
-        "- Deleting or changing data asks the owner to confirm; until they reply ya, say it is waiting, not done.",
+        "- To delete or change data, or mark a file sensitive, call the tool right away: the tool itself asks the "
+        "owner to confirm. Never ask for confirmation yourself. Until the owner replies ya, say it is waiting, "
+        "not done.",
     ]
     return "\n\n".join(part for part in parts if part)
 
