@@ -76,7 +76,8 @@ async function connect(pairPhone = null) {
 
   current.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
     if (current !== sock) return
-    if (pairPhone && !registered && !codeRequested && (connection === 'connecting' || qr)) {
+    // The first QR event means the socket finished its handshake; asking earlier fails with "Connection Closed".
+    if (pairPhone && !registered && !codeRequested && qr) {
       codeRequested = true
       try {
         status.pairing_code = await current.requestPairingCode(pairPhone)
