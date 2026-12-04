@@ -76,7 +76,7 @@ start() {
   say "Building and starting containers (first run takes a few minutes)"
   $DOCKER compose build --quiet
   # gateway and agent share the files volume as uid 1000 (older installs used another uid)
-  $DOCKER compose run --rm --no-deps --user 0 --entrypoint chown agent -R 1000:1000 /data/files
+  $DOCKER compose run --rm --no-deps --user 0 --entrypoint chown agent -R 1000:1000 /data/files /data/backups
   $DOCKER compose up -d --remove-orphans
   for _ in $(seq 60); do
     curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null 2>&1 && return

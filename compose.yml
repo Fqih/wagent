@@ -46,7 +46,7 @@ services:
       - host.docker.internal:host-gateway  # reach an LLM server on the host, e.g. http://host.docker.internal:11434/v1
     ports:
       - "${WAGENT_BIND:-127.0.0.1}:${WAGENT_PORT:-48723}:8000"
-    volumes: [files:/data/files]
+    volumes: [files:/data/files, backups:/data/backups]
     mem_limit: 256m
 
   # Only with WAGENT_CONVERT=1 (install.sh enables the "convert" profile): Office files to PDF for /convert.
@@ -69,6 +69,7 @@ services:
     mem_limit: 64m
 
 volumes:
+  backups:
   caddy:
   pgdata:
   wa-auth:

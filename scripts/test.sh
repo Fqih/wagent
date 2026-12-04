@@ -14,5 +14,8 @@ docker run -d --rm --name wagent-test-pg -e POSTGRES_PASSWORD=test -e POSTGRES_D
 trap 'docker stop wagent-test-pg >/dev/null' EXIT
 until docker exec wagent-test-pg pg_isready -U postgres -q 2>/dev/null; do sleep 1; done
 sleep 1
-[ -x agent/.venv/bin/python ] || { python3 -m venv agent/.venv && agent/.venv/bin/pip install -q -r agent/requirements-dev.txt; }
-cd agent && DATABASE_URL=postgresql://postgres:test@127.0.0.1:$port/wagent_test .venv/bin/python -m pytest -q -p no:cacheprovider "${@:-tests}"
+# tests run inside the agent image (test stage) so pg_dump/pg_restore match production
+docker build -q --target test -t wagent-agent-test -f agent/Dockerfile . >/dev/null
+docker run --rm --network host -v "$PWD/agent:/app/agent" -e PYTHONDONTWRITEBYTECODE=1 \
+  -e DATABASE_URL=postgresql://postgres:test@127.0.0.1:$port/wagent_test \
+  wagent-agent-test python -m pytest -q -p no:cacheprovider "${@:-tests}"

@@ -38,6 +38,7 @@
         <a href="#/assistant">Assistant</a>
         <a href="#/whatsapp">WhatsApp</a>
         <a href="#/access">Access</a>
+        <a href="#/system">System</a>
         <a href="#/account">Account</a>
       </nav>
     </aside>
@@ -179,6 +180,38 @@
         </form>
         <button id="save-numbers" class="primary">Save</button>
         <p id="access-msg" role="status"></p>
+      </section>
+
+      <section id="system" hidden>
+        <h1>System</h1>
+        <div class="bento">
+          <section class="card span-2">
+            <h2>Backups</h2>
+            <p class="muted small">Each backup holds the database and your stored files. Secrets are not included: keep a copy of <code>.env</code> (APP_SECRET) somewhere safe, or encrypted files cannot be read after a restore.</p>
+            <div class="row">
+              <button id="backup-now" type="button" class="primary">Back up now</button>
+            </div>
+            <p id="backup-msg" role="status"></p>
+            <ul id="backup-list" class="files"></ul>
+          </section>
+          <form id="backup-form" class="card span-2">
+            <h2>Daily backup</h2>
+            <label class="check-label"><input id="b-enabled" type="checkbox"> Back up every day</label>
+            <div class="grid2">
+              <label>Hour (your timezone)
+                <input id="b-hour" type="number" min="0" max="23" required>
+              </label>
+              <label>Keep the last
+                <input id="b-keep" type="number" min="1" max="60" required>
+              </label>
+            </div>
+            <button type="submit" class="primary">Save</button>
+            <h2>Restore</h2>
+            <p class="muted small">On the server, in the install directory (usually <code>/opt/wagent</code>), run with a name from the list, or the path of a backup file you copied there:</p>
+            <pre class="preview">scripts/restore.sh wagent-YYYYMMDD-HHMMSS.tar.gz</pre>
+            <p class="muted small">On a new server, install wagent first with the old <code>.env</code>, then restore and link WhatsApp again.</p>
+          </form>
+        </div>
       </section>
 
       <section id="account" class="card" hidden>

@@ -1,4 +1,5 @@
 """wagent agent: internal webhook for the gateway, admin JSON API for the web UI, static UI."""
+import asyncio
 import logging
 import os
 import re
@@ -10,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from app import api_activity, api_assistant, api_files, auth, db, transport
+from app import api_activity, api_assistant, api_files, api_system, auth, backup, db, transport
 
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
 WEB_DIR = Path(os.environ.get("WEB_DIR", Path(__file__).resolve().parents[2] / "web"))
@@ -30,7 +31,10 @@ def normalize_number(value: str) -> str:
 async def lifespan(_app: FastAPI):
     transport.reset()
     await db.connect()
+    tasks = [asyncio.create_task(backup.scheduler())]
     yield
+    for task in tasks:
+        task.cancel()
     await transport.drain()
     await db.close()
 
@@ -46,6 +50,7 @@ app.add_middleware(
 app.include_router(api_assistant.router)
 app.include_router(api_activity.router)
 app.include_router(api_files.router)
+app.include_router(api_system.router)
 admin = [Depends(auth.require_admin)]
 gateway_only = [Depends(auth.require_gateway)]
 

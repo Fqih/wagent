@@ -78,6 +78,13 @@ function activityTile(hours) {
       el('span', { class: 'key key-in' }), 'received ', el('span', { class: 'key key-out' }), 'replies'))
 }
 
+function backupTile(o) {
+  const b = o.last_backup
+  return tile('', 'Last backup',
+    metric(b ? when(b.created) : 'none', ''),
+    el('a', { class: 'tile-link small', href: '#/system' }, b ? 'Backups →' : 'Set up →'))
+}
+
 function setupTile(o) {
   const steps = [
     [o.whatsapp.state === 'open', 'Link the bot WhatsApp number', '#/whatsapp'],
@@ -115,7 +122,7 @@ async function refresh() {
     const r = o.replies_24h
     $('overview-grid').replaceChildren(...[
       whatsappTile(o), assistantTile(o),
-      latencyTile(r), repliesTile(r), todayTile(o), accessTile(o),
+      latencyTile(r), repliesTile(r), todayTile(o), backupTile(o),
       activityTile(o.hourly),
       setupTile(o), errorTile(r), recentTile(o),
     ].filter(Boolean))

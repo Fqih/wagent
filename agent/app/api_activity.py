@@ -1,7 +1,7 @@
 """Admin API for the Overview and Chats pages (read-only)."""
 from fastapi import APIRouter, Depends, Query
 
-from app import agent, auth, db, transport
+from app import agent, auth, backup, db, transport
 
 router = APIRouter(prefix="/api", dependencies=[Depends(auth.require_admin)])
 
@@ -44,6 +44,7 @@ async def overview():
         "stats": dict(stats),
         "recent": [dict(r) for r in recent],
         "timezone": p["timezone"],
+        "last_backup": next(iter(backup.listing()), None),
     }
 
 

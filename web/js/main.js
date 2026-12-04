@@ -7,8 +7,9 @@ import assistant from './pages/assistant.js'
 import whatsapp from './pages/whatsapp.js'
 import access from './pages/access.js'
 import account from './pages/account.js'
+import system from './pages/system.js'
 
-const pages = { overview, chats, files, assistant, whatsapp, access, account }
+const pages = { overview, chats, files, assistant, whatsapp, access, system, account }
 let current = null
 
 // install.sh prints a link like /app/#server=https://host; take the URL from it once.
