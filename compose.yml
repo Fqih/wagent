@@ -1,0 +1,63 @@
+# wagent: WhatsApp personal assistant. Normal install: curl -fsSL https://wagent.faqihhakim.tech/install.sh | sh
+# Manual: scripts/init-env.sh once, then docker compose up -d.
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: wagent
+      POSTGRES_USER: wagent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/init-env.sh}
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=20", "-c", "work_mem=2MB"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "wagent", "-d", "wagent"]
+      interval: 5s
+      retries: 20
+    mem_limit: 192m
+
+  gateway:
+    build: ./gateway
+    restart: unless-stopped
+    environment:
+      GATEWAY_TOKEN: ${GATEWAY_TOKEN:?run scripts/init-env.sh}
+      AGENT_URL: http://agent:8000
+    volumes:
+      - wa-auth:/data/auth
+      - files:/data/files:ro
+    mem_limit: 256m
+
+  agent:
+    build:
+      context: .
+      dockerfile: agent/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      DATABASE_URL: postgresql://wagent:${POSTGRES_PASSWORD}@postgres:5432/wagent
+      APP_SECRET: ${APP_SECRET:?run scripts/init-env.sh}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?run scripts/init-env.sh}
+      GATEWAY_TOKEN: ${GATEWAY_TOKEN}
+      GATEWAY_URL: http://gateway:3000
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+    ports:
+      - "${WAGENT_BIND:-127.0.0.1}:${WAGENT_PORT:-48723}:8000"
+    volumes: [files:/data/files]
+    mem_limit: 256m
+
+  # Only with WAGENT_DOMAIN set (install.sh enables the "https" profile): automatic Let's Encrypt.
+  caddy:
+    image: caddy:2-alpine
+    profiles: [https]
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${WAGENT_DOMAIN:-}", "--to", "agent:8000"]
+    ports: ["80:80", "443:443"]
+    volumes: [caddy:/data]
+    mem_limit: 64m
+
+volumes:
+  caddy:
+  pgdata:
+  wa-auth:
+  files:

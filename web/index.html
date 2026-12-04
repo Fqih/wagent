@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>wagent</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <span class="brand"><img src="assets/logo-mark.svg" alt="" width="28" height="28"> wagent</span>
+    <nav id="nav" hidden>
+      <button data-tab="whatsapp" class="tab active">WhatsApp</button>
+      <button data-tab="access" class="tab">Access</button>
+      <button data-tab="account" class="tab">Account</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="connect" class="card narrow">
+      <h1>Connect to your server</h1>
+      <p class="muted">wagent runs on your own server. This page only talks to the address you enter; nothing is stored anywhere else.</p>
+      <form id="connect-form">
+        <label>Server URL
+          <input id="server" type="url" placeholder="https://your-server.example.com" required>
+        </label>
+        <label>Admin password
+          <input id="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button type="submit" class="primary">Sign in</button>
+        <p id="connect-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="whatsapp" class="card" hidden>
+      <h1>WhatsApp</h1>
+      <p>Status: <span id="wa-state" class="badge">…</span> <span id="wa-me" class="muted"></span></p>
+      <p id="wa-error" class="error" role="alert"></p>
+
+      <form id="pair-form">
+        <h2>Link the bot number</h2>
+        <p class="muted">Enter the number of the WhatsApp account that will act as the bot, with country code.</p>
+        <label>Bot phone number
+          <input id="pair-phone" type="tel" placeholder="62851…" required>
+        </label>
+        <button type="submit" class="primary">Get pairing code</button>
+      </form>
+      <div id="pair-code" hidden>
+        <p>On the bot phone open <strong>WhatsApp → Linked devices → Link a device → Link with phone number instead</strong> and enter:</p>
+        <p class="code" id="pair-code-value"></p>
+        <p class="muted">The code expires after a few minutes. Press the button again for a new one.</p>
+      </div>
+
+      <div class="danger-zone">
+        <button id="logout-wa" class="danger">Unlink WhatsApp</button>
+        <span id="logout-confirm" hidden>Unlink the bot? <button id="logout-yes" class="danger">Yes, unlink</button> <button id="logout-no">Cancel</button></span>
+      </div>
+    </section>
+
+    <section id="access" class="card" hidden>
+      <h1>Access</h1>
+      <p class="muted">Only these numbers can talk to your assistant. Messages from anyone else are dropped by the gateway before they reach the agent.</p>
+      <ul id="numbers" class="list"></ul>
+      <form id="number-form" class="row">
+        <input id="number" type="tel" placeholder="62812…" required>
+        <button type="submit">Add</button>
+      </form>
+      <button id="save-numbers" class="primary">Save</button>
+      <p id="access-msg" role="status"></p>
+    </section>
+
+    <section id="account" class="card" hidden>
+      <h1>Account</h1>
+      <form id="password-form">
+        <label>Current password <input id="pw-current" type="password" autocomplete="current-password" required></label>
+        <label>New password (10+ characters) <input id="pw-new" type="password" minlength="10" autocomplete="new-password" required></label>
+        <button type="submit" class="primary">Change password</button>
+        <p id="password-msg" role="status"></p>
+      </form>
+      <p class="muted">Connected to <span id="server-label"></span></p>
+      <button id="sign-out">Sign out</button>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

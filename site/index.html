@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>wagent: a self-hosted WhatsApp assistant</title>
+  <meta name="description" content="Open-source personal assistant on WhatsApp. Reminders, schedule and money notes, running on your own server.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><img src="assets/logo-mark.svg" alt="" width="28" height="28"> wagent</a>
+    <nav>
+      <a href="https://github.com/Fqih/wagent">GitHub</a>
+      <a class="button" href="/app/">Open dashboard</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <img src="assets/logo-mark.svg" alt="" width="88" height="88">
+      <h1>Your own assistant on WhatsApp</h1>
+      <p class="lead">Reminders, schedule and money notes in a chat with yourself. Runs on your server, talks to the LLM you choose, and only answers the numbers you allow.</p>
+    </section>
+
+    <section class="install">
+      <h2>Install on your server</h2>
+      <p class="muted">Any Linux VPS with 1 GB of RAM. Run this over SSH:</p>
+      <div class="cmd">
+        <code id="cmd">curl -fsSL https://wagent.faqihhakim.tech/install.sh | sh</code>
+        <button id="copy" type="button">Copy</button>
+      </div>
+      <p class="muted small">Prefer to read it first? <a href="/install.sh">View install.sh</a>.</p>
+    </section>
+
+    <section>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><strong>Run the installer.</strong> It installs Docker if needed, generates secrets and starts wagent. Nothing is sent to us.</li>
+        <li><strong>Open the link it prints.</strong> The link opens this site's dashboard already pointed at your server. Sign in with the password the installer shows.</li>
+        <li><strong>Link WhatsApp.</strong> Enter the bot number, type the pairing code on that phone, then add your own number under Access.</li>
+      </ol>
+      <p class="muted">The dashboard is a static page. Your browser talks straight to your server; this site never sees your data.</p>
+    </section>
+
+    <section>
+      <h2>Reaching your server over HTTPS</h2>
+      <p>The installer picks the first option that works:</p>
+      <ul>
+        <li><strong>Tailscale</strong> on the server: served at <code>https://your-server.your-tailnet.ts.net:48723</code>, visible only to your devices.</li>
+        <li><strong>A domain</strong>: <code>curl -fsSL https://wagent.faqihhakim.tech/install.sh | WAGENT_DOMAIN=wa.example.com sh</code> sets up Caddy with a free certificate.</li>
+        <li><strong>Neither</strong>: an SSH tunnel command, then use <code>http://localhost:48723</code>.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="muted small">MIT licensed · <a href="https://github.com/Fqih/wagent">source on GitHub</a></footer>
+
+  <script>
+    document.getElementById('copy').addEventListener('click', async (e) => {
+      try {
+        await navigator.clipboard.writeText(document.getElementById('cmd').textContent)
+        e.target.textContent = 'Copied'
+      } catch {
+        e.target.textContent = 'Select and copy'
+      }
+      setTimeout(() => { e.target.textContent = 'Copy' }, 2000)
+    })
+  </script>
+</body>
+</html>
