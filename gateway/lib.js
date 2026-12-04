@@ -2,6 +2,7 @@
 // index.js wires this to Baileys and HTTP; keeping it here makes it testable without WhatsApp.
 
 const MAX_BACKOFF_MS = 300_000
+export const MAX_MEDIA_BYTES = 10 * 1024 * 1024
 
 export function normalizeNumber(input) {
   const digits = String(input).replace(/\D/g, '')
@@ -77,6 +78,27 @@ function textOf(message = {}) {
     ?? ''
 }
 
+// The attachment of a message, if any. Videos, voice notes and stickers are reported so the
+// agent can say they are not supported instead of silently ignoring them.
+export function mediaOf(message = {}) {
+  const doc = message.documentMessage ?? message.documentWithCaptionMessage?.message?.documentMessage
+  const [kind, part] = message.imageMessage ? ['image', message.imageMessage]
+    : doc ? ['document', doc]
+      : message.videoMessage ? ['video', message.videoMessage]
+        : message.audioMessage ? ['audio', message.audioMessage]
+          : message.stickerMessage ? ['sticker', message.stickerMessage]
+            : [null, null]
+  if (!kind) return null
+  return { kind, mime: part.mimetype || 'application/octet-stream', filename: part.fileName || null, size: Number(part.fileLength) || 0 }
+}
+
+// Why an attachment is not downloaded, or null when it is accepted.
+export function mediaRejection(media) {
+  if (!['image', 'document'].includes(media.kind)) return `${media.kind}_not_supported`
+  if (media.size > MAX_MEDIA_BYTES) return 'too_large'
+  return null
+}
+
 function quotedIdOf(message = {}) {
   const inner = Object.values(message).find((part) => part && typeof part === 'object' && part.contextInfo)
   return inner?.contextInfo?.stanzaId ?? null
@@ -95,7 +117,7 @@ async function senderJids(key, resolveLid) {
   return jids
 }
 
-export async function handleUpsert({ type, messages }, { whitelist, dedup, post, resolveLid }) {
+export async function handleUpsert({ type, messages }, { whitelist, dedup, post, resolveLid, saveMedia }) {
   if (type !== 'notify') return
   for (const msg of messages) {
     const { key } = msg
@@ -107,6 +129,19 @@ export async function handleUpsert({ type, messages }, { whitelist, dedup, post,
       text: textOf(msg.message),
       quoted_id: quotedIdOf(msg.message),
       ts: Number(msg.messageTimestamp) || Math.floor(Date.now() / 1000),
+    }
+    const media = mediaOf(msg.message)
+    if (media) {
+      const rejected = mediaRejection(media)
+      if (rejected) {
+        body.media_error = rejected
+      } else {
+        try {
+          body.media = { ...media, path: await saveMedia(msg, media) }
+        } catch {
+          body.media_error = 'download_failed'
+        }
+      }
     }
     if (await post(body)) dedup.add(key.id)
   }

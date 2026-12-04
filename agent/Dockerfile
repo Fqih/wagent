@@ -6,7 +6,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY agent/app ./app
 COPY agent/migrations ./migrations
 COPY web /app/web
-RUN useradd --system --uid 10001 wagent && mkdir -p /data/files && chown wagent /data/files
+# uid 1000 = the gateway's node user, so both can write the shared files volume
+RUN groupadd --system --gid 1000 wagent && useradd --system --uid 1000 --gid 1000 wagent && mkdir -p /data/files && chown wagent /data/files
 USER wagent
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

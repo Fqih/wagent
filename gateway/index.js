@@ -1,11 +1,11 @@
 // WhatsApp <-> agent bridge. Owns the Baileys socket; everything else lives in the agent.
 // Unpaired = idle: pairing codes are only requested on POST /pair, never in a loop.
 import { createServer } from 'node:http'
-import { rm } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import makeWASocket, { useMultiFileAuthState, Browsers } from 'baileys'
+import makeWASocket, { useMultiFileAuthState, Browsers, downloadMediaMessage } from 'baileys'
 import pino from 'pino'
-import { Whitelist, Dedup, closeAction, nextDelay, handleUpsert, normalizeNumber } from './lib.js'
+import { Whitelist, Dedup, closeAction, nextDelay, handleUpsert, normalizeNumber, MAX_MEDIA_BYTES } from './lib.js'
 
 const PORT = Number(process.env.PORT || 3000)
 const AGENT_URL = process.env.AGENT_URL || 'http://agent:8000'
@@ -58,6 +58,20 @@ async function forward(body) {
   return false
 }
 
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }
+
+// Saves an accepted attachment under FILES_DIR/inbox and returns the path relative to FILES_DIR.
+async function saveMedia(msg, media) {
+  const buffer = await downloadMediaMessage(msg, 'buffer', {}, { logger, reuploadRequest: sock.updateMediaMessage })
+  if (buffer.length > MAX_MEDIA_BYTES) throw new Error('too large')
+  const fromName = media.filename?.match(/\.([A-Za-z0-9]{1,8})$/)?.[1]
+  const ext = (fromName || EXT[media.mime] || 'bin').toLowerCase()
+  const rel = `inbox/${msg.key.id.replace(/[^A-Za-z0-9_-]/g, '')}.${ext}`
+  await mkdir(path.join(FILES_DIR, 'inbox'), { recursive: true })
+  await writeFile(path.join(FILES_DIR, rel), buffer)
+  return rel
+}
+
 async function connect(pairPhone = null) {
   clearTimeout(retryTimer)
   sock?.end(undefined)
@@ -70,7 +84,7 @@ async function connect(pairPhone = null) {
 
   current.ev.on('creds.update', saveCreds)
   current.ev.on('messages.upsert', (upsert) => handleUpsert(upsert, {
-    whitelist, dedup, post: forward,
+    whitelist, dedup, post: forward, saveMedia,
     resolveLid: (jid) => current.signalRepository.lidMapping.getPNForLID(jid).catch(() => null),
   }).catch((err) => logger.error({ err: err.message }, 'upsert failed')))
 

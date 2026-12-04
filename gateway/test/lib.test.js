@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { normalizeNumber, userOf, Whitelist, Dedup, closeAction, nextDelay, handleUpsert } from '../lib.js'
+import { normalizeNumber, userOf, Whitelist, Dedup, closeAction, nextDelay, handleUpsert, mediaOf, MAX_MEDIA_BYTES } from '../lib.js'
 
 const OWNER = '6281200000001'
 const dm = (id, from, extra = {}, message = { conversation: 'hai' }) =>
@@ -101,4 +101,26 @@ test('history sync (type append) is ignored', async () => {
   const d = deps()
   await handleUpsert({ type: 'append', messages: [dm('H1', `${OWNER}@s.whatsapp.net`)] }, d)
   assert.deepEqual(d.posted, [])
+})
+
+test('media: accepted files are saved and forwarded, others are reported', async () => {
+  const posted = []
+  const saved = []
+  const deps = {
+    whitelist: new Whitelist([OWNER]), dedup: new Dedup(), resolveLid: async () => null,
+    post: async (body) => { posted.push(body); return true },
+    saveMedia: async (msg) => { saved.push(msg.key.id); if (msg.key.id === 'BROKEN') throw new Error('net'); return `inbox/${msg.key.id}.pdf` },
+  }
+  const from = `${OWNER}@s.whatsapp.net`
+  const pdf = { documentWithCaptionMessage: { message: { documentMessage: { mimetype: 'application/pdf', fileName: 'slip.pdf', fileLength: 2048, caption: '/convert docx' } } } }
+  const big = { imageMessage: { mimetype: 'image/jpeg', fileLength: MAX_MEDIA_BYTES + 1 } }
+  const video = { videoMessage: { mimetype: 'video/mp4', fileLength: 10 } }
+  await handleUpsert({ type: 'notify', messages: [dm('DOC', from, {}, pdf), dm('BIG', from, {}, big), dm('VID', from, {}, video), dm('BROKEN', from, {}, pdf)] }, deps)
+  assert.deepEqual(saved, ['DOC', 'BROKEN'])
+  assert.deepEqual(posted[0].media, { kind: 'document', mime: 'application/pdf', filename: 'slip.pdf', size: 2048, path: 'inbox/DOC.pdf' })
+  assert.equal(posted[0].text, '/convert docx')
+  assert.equal(posted[1].media_error, 'too_large')
+  assert.equal(posted[2].media_error, 'video_not_supported')
+  assert.equal(posted[3].media_error, 'download_failed')
+  assert.equal(mediaOf({ conversation: 'hi' }), null)
 })

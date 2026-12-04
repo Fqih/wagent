@@ -42,7 +42,7 @@ async def app_client(monkeypatch):
     monkeypatch.setattr(transport, "gateway", gateway)
     async with main.app.router.lifespan_context(main.app):
         async with db.pool().acquire() as conn:
-            await conn.execute("TRUNCATE messages, settings")
+            await conn.execute("TRUNCATE messages, settings, files")
         client = httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://agent")
         async with client:
             yield client, gateway

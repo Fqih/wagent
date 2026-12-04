@@ -4,3 +4,5 @@ asyncpg==0.32.0
 httpx==0.29.0
 cryptography==51.0.0
 tzdata==2026.6
+pillow==13.0.0
+pypdf==7.2.0

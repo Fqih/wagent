@@ -6,10 +6,12 @@ import asyncio
 import logging
 import os
 import time
+import uuid
+from pathlib import Path
 
 import httpx
 
-from app import agent, db, llm
+from app import agent, commands, db, files, llm
 
 log = logging.getLogger(__name__)
 GATEWAY_URL = os.environ.get("GATEWAY_URL", "http://gateway:3000")
@@ -41,24 +43,72 @@ async def send(jid: str, text: str | None = None, file_path: str | None = None, 
     body = {"jid": jid, "text": text, "file_path": file_path, "mime": mime, "filename": filename,
             "quoted_id": quoted_id}
     res = await gateway("/send", {k: v for k, v in body.items() if v is not None})
+    content = f"{text or ''}\n[file {filename}]".strip() if file_path else text
     await db.pool().execute(
         "INSERT INTO messages (wa_msg_id, jid, role, content, latency_ms, error)"
-        " VALUES ($1, $2, 'assistant', $3, $4, $5) ON CONFLICT (wa_msg_id) DO NOTHING", res["id"], jid, text or f"[file] {filename or file_path}", latency_ms, error)
+        " VALUES ($1, $2, 'assistant', $3, $4, $5) ON CONFLICT (wa_msg_id) DO NOTHING",
+        res["id"], jid, content, latency_ms, error)
     return res["id"]
 
 
+async def send_bytes(jid: str, data: bytes, filename: str, mime: str, text: str | None = None,
+                     quoted_id: str | None = None) -> str:
+    """Send a generated or decrypted file; the copy for the gateway is deleted afterwards."""
+    rel = f"out/{uuid.uuid4().hex}{Path(filename).suffix}"
+    path = files.FILES_DIR / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    try:
+        return await send(jid, text=text, file_path=rel, mime=mime, filename=filename, quoted_id=quoted_id)
+    finally:
+        path.unlink(missing_ok=True)
+
+
 LLM_DOWN = "I could not reach the LLM right now. Check Assistant in the dashboard, then try again."
+MEDIA_ERRORS = {
+    "too_large": "That file is over 10 MB, so I did not save it.",
+    "video_not_supported": "Videos are not supported. Send documents or photos.",
+    "audio_not_supported": "Voice notes are not supported yet. Please type your message.",
+    "download_failed": "I could not download that file. Please send it again.",
+    "save_failed": "I could not save that file. Please send it again.",
+}
 
 
 async def handler(msg: dict) -> None:
+    jid, msg_id, text = msg["jid"], msg["wa_msg_id"], (msg.get("text") or "").strip()
+    if msg.get("media_error"):
+        if reply := MEDIA_ERRORS.get(msg["media_error"]):  # stickers are ignored quietly
+            await send(jid, text=reply, quoted_id=msg_id)
+        return
+    file_row = None
+    if msg.get("media"):
+        try:
+            file_row = await files.ingest(msg)
+        except Exception:
+            log.exception("saving file of %s failed", msg_id)
+            await send(jid, text=MEDIA_ERRORS["save_failed"], quoted_id=msg_id)
+            return
+        await db.pool().execute("UPDATE messages SET content = $2 WHERE wa_msg_id = $1",
+                                msg_id, f"{text}\n[file {files.label(file_row)}]".strip())
+    if commands.is_command(text):
+        out = await commands.run(msg, file_row)
+        if "file" in out:
+            await send_bytes(jid, *out["file"], text=out["text"], quoted_id=msg_id)
+        else:
+            await send(jid, text=out["text"], quoted_id=msg_id)
+        return
+    if file_row and not text:
+        await send(jid, text=f"Saved {files.label(file_row)}. Ask me about it, or reply to it with /convert.",
+                   quoted_id=msg_id)
+        return
     started, error = time.monotonic(), None
     try:
-        text = await agent.reply(msg["jid"])
+        reply = await agent.reply(jid)
     except llm.LLMError as err:
-        log.warning("llm failed for %s: %s", msg["wa_msg_id"], err)
-        text, error = LLM_DOWN, str(err)[:500]
-    if text:
-        await send(msg["jid"], text=text, quoted_id=msg["wa_msg_id"],
+        log.warning("llm failed for %s: %s", msg_id, err)
+        reply, error = LLM_DOWN, str(err)[:500]
+    if reply:
+        await send(jid, text=reply, quoted_id=msg_id,
                    latency_ms=round((time.monotonic() - started) * 1000), error=error)
 
 
@@ -66,7 +116,8 @@ async def on_message(msg: dict) -> bool:
     """Store an inbound message; False if it was already seen (no second effect)."""
     new_id = await db.pool().fetchval(
         "INSERT INTO messages (wa_msg_id, jid, role, content) VALUES ($1, $2, 'user', $3) "
-        "ON CONFLICT (wa_msg_id) DO NOTHING RETURNING id", msg["wa_msg_id"], msg["jid"], msg.get("text") or "")
+        "ON CONFLICT (wa_msg_id) DO NOTHING RETURNING id", msg["wa_msg_id"], msg["jid"],
+        msg.get("text") or ("[attachment]" if msg.get("media") or msg.get("media_error") else ""))
     if new_id is None:
         return False
     task = asyncio.create_task(_run(msg))

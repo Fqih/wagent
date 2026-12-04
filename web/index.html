@@ -33,6 +33,7 @@
       <nav id="nav">
         <a href="#/overview">Overview</a>
         <a href="#/chats">Chats</a>
+        <a href="#/files">Files</a>
         <span class="nav-group">Settings</span>
         <a href="#/assistant">Assistant</a>
         <a href="#/whatsapp">WhatsApp</a>
@@ -58,6 +59,16 @@
             <button id="chat-more" hidden>Load older</button>
             <ul id="chat-messages" class="bubbles"></ul>
           </div>
+        </div>
+      </section>
+
+      <section id="files" hidden>
+        <h1>Files</h1>
+        <div class="card">
+          <input id="files-q" type="search" placeholder="Search names, captions and text inside documents" aria-label="Search files">
+          <p class="muted small">Send the bot a document or photo to save it. Add #sensitive to the caption to store it encrypted and keep it away from the AI. Reply to a file on WhatsApp with /convert pdf (or docx, png, jpg).</p>
+          <p id="files-msg" class="error" role="alert"></p>
+          <ul id="files-list" class="files"></ul>
         </div>
       </section>
 

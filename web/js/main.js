@@ -2,12 +2,13 @@
 import { $, api, store, setUnauthorizedHandler } from './core.js'
 import overview from './pages/overview.js'
 import chats from './pages/chats.js'
+import files from './pages/files.js'
 import assistant from './pages/assistant.js'
 import whatsapp from './pages/whatsapp.js'
 import access from './pages/access.js'
 import account from './pages/account.js'
 
-const pages = { overview, chats, assistant, whatsapp, access, account }
+const pages = { overview, chats, files, assistant, whatsapp, access, account }
 let current = null
 
 // install.sh prints a link like /app/#server=https://host; take the URL from it once.

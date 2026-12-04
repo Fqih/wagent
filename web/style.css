@@ -194,6 +194,7 @@ label .row { margin: 0.3rem 0 0; flex-wrap: nowrap; }
 .nav-group { margin: 1.1rem 0.7rem 0.3rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
 main { width: 100%; max-width: 72rem; padding: 1.6rem clamp(1rem, 3vw, 2.5rem) 3rem; }
 main > section > .card { max-width: 46rem; }
+#files > .card { max-width: none; }
 @media (max-width: 760px) {
   .shell { grid-template-columns: 1fr; }
   .side { position: static; height: auto; padding: 0.7rem 1rem 0.4rem; }
@@ -242,3 +243,10 @@ main > section > .card { max-width: 46rem; }
 .bubble { max-width: 80%; padding: 0.5rem 0.75rem; border-radius: 14px; background: var(--card-2); border: 1px solid var(--line); display: flex; flex-direction: column; }
 .bubble.user { align-self: flex-end; background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .bubble-time { font-size: 0.72rem; opacity: 0.75; align-self: flex-end; }
+
+/* files */
+.files { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.file { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.7rem 0.9rem; border-radius: 12px; background: var(--card-2); }
+.file-main { display: flex; flex-direction: column; flex: 1 1 16rem; min-width: 0; }
+.file-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.snippet { font-style: italic; }

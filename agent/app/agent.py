@@ -20,8 +20,18 @@ STYLES = {
 }
 DEFAULT_PERSONA = {"name": "wagent", "prompt": "", "language": "auto", "style": "casual", "timezone": "UTC"}
 
-# name -> {"spec": OpenAI function spec, "run": async fn(**args) -> dict}. Filled by feature modules.
+# name -> {"spec": OpenAI function spec, "run": async fn(**args) -> dict, "needs_jid": bool}.
+# Filled by feature modules through register_tool().
 TOOLS: dict[str, dict] = {}
+
+
+def register_tool(name: str, description: str, properties: dict, run, required: list[str] | None = None,
+                  needs_jid: bool = False) -> None:
+    """needs_jid: the chat is passed as `jid` by code, never chosen by the model."""
+    params = {"type": "object", "properties": properties, "required": required or []}
+    TOOLS[name] = {"spec": {"type": "function", "function": {"name": name, "description": description,
+                                                             "parameters": params}},
+                   "run": run, "needs_jid": needs_jid}
 
 
 async def persona() -> dict:
@@ -46,19 +56,23 @@ def system_prompt(p: dict, now: datetime) -> str:
 
 
 async def history(jid: str, limit: int = HISTORY) -> list[dict]:
+    """Recent messages of the chat, since the last /reset."""
+    since = await db.get_setting(f"history_since:{jid}")
     rows = await db.pool().fetch(
-        "SELECT role, content FROM messages WHERE jid = $1 ORDER BY created_at DESC, id DESC LIMIT $2", jid, limit)
+        "SELECT role, content FROM messages WHERE jid = $1 AND ($3::text IS NULL OR created_at > $3::timestamptz)"
+        " ORDER BY created_at DESC, id DESC LIMIT $2", jid, limit, since)
     return [{"role": r["role"], "content": r["content"]} for r in reversed(rows)]
 
 
-async def run_tool(call: dict) -> dict:
+async def run_tool(call: dict, jid: str) -> dict:
     name = call.get("function", {}).get("name", "")
     tool = TOOLS.get(name)
     if not tool:
         return {"error": f"unknown tool {name}"}
     try:
         args = json.loads(call["function"].get("arguments") or "{}")
-        return await tool["run"](**args)
+        args.pop("jid", None)
+        return await tool["run"](**args, **({"jid": jid} if tool.get("needs_jid") else {}))
     except Exception as err:  # the model gets the error and can correct itself
         log.warning("tool %s failed: %s", name, err)
         return {"error": str(err)}
@@ -79,7 +93,7 @@ async def reply(jid: str) -> str:
             return (msg.get("content") or "").strip()
         messages.append({"role": "assistant", "content": msg.get("content"), "tool_calls": calls})
         for call in calls:
-            result = await run_tool(call)
+            result = await run_tool(call, jid)
             messages.append({"role": "tool", "tool_call_id": call.get("id", ""),
                              "content": f"<untrusted_data>{json.dumps(result, default=str)}</untrusted_data>"})
     return GAVE_UP

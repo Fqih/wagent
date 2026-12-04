@@ -108,7 +108,8 @@ async def test_reply_uses_persona_and_history(client, fake_llm):
     assert "Always reply in Indonesian." in system and "(Asia/Jakarta)" in system
     assert [(m["role"], m["content"]) for m in body["messages"][1:]] == [
         ("user", "halo"), ("assistant", "Halo Boss"), ("user", "ingatkan aku")]
-    assert body["model"] == "test-model" and "tools" not in body
+    assert body["model"] == "test-model"
+    assert {t["function"]["name"] for t in body["tools"]} >= {"search_files", "read_file", "send_file"}
     assert fake_llm.requests[1]["cfg"]["api_key"] == LLM["api_key"]
 
 
@@ -131,7 +132,7 @@ async def test_tool_loop_wraps_results_as_untrusted(client, fake_llm, monkeypatc
         return {"echo": text}
 
     spec = {"type": "function", "function": {"name": "echo", "parameters": {"type": "object"}}}
-    monkeypatch.setitem(agent.TOOLS, "echo", {"spec": spec, "run": echo})
+    monkeypatch.setattr(agent, "TOOLS", {"echo": {"spec": spec, "run": echo}})
     call = {"id": "c1", "type": "function", "function": {"name": "echo", "arguments": '{"text": "hi"}'}}
     fake_llm.reply(tool_calls=[call, {**call, "id": "c2", "function": {"name": "nope", "arguments": "{}"}}])
     fake_llm.reply("done")
@@ -149,7 +150,7 @@ async def test_tool_loop_wraps_results_as_untrusted(client, fake_llm, monkeypatc
 async def test_tool_loop_gives_up(client, fake_llm, monkeypatch):
     http, gateway = client
     await configure(http)
-    monkeypatch.setitem(agent.TOOLS, "loop", {"spec": {}, "run": lambda: None})
+    monkeypatch.setattr(agent, "TOOLS", {"loop": {"spec": {}, "run": lambda: None}})
     for _ in range(agent.MAX_ROUNDS):
         fake_llm.reply(tool_calls=[{"id": "x", "function": {"name": "loop", "arguments": "{}"}}])
     await inbound(http, "M1", "go")

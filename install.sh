@@ -10,6 +10,7 @@
 #   WAGENT_DIR     install directory           (default /opt/wagent)
 #   WAGENT_PORT    local port of the UI/API    (default 48723, also the Tailscale HTTPS port)
 #   WAGENT_DOMAIN  public domain pointing here; enables Caddy with Let's Encrypt
+#   WAGENT_CONVERT 1 = add the Office converter for /convert (LibreOffice, ~1 GB disk)
 #   WAGENT_REF     git branch or tag            (default main)
 set -eu
 
@@ -61,17 +62,22 @@ configure() {
     *) env_set CORS_ORIGINS "$cors,$UI" ;;
   esac
   [ -n "${WAGENT_PORT:-}" ] && env_set WAGENT_PORT "$WAGENT_PORT"
-  if [ -n "${WAGENT_DOMAIN:-}" ]; then
-    env_set WAGENT_DOMAIN "$WAGENT_DOMAIN"
-    env_set COMPOSE_PROFILES https
-  fi
+  [ -n "${WAGENT_DOMAIN:-}" ] && env_set WAGENT_DOMAIN "$WAGENT_DOMAIN"
+  [ -n "${WAGENT_CONVERT:-}" ] && env_set WAGENT_CONVERT "$WAGENT_CONVERT"
+  profiles=
+  [ -n "$(env_get WAGENT_DOMAIN)" ] && profiles=https
+  [ "$(env_get WAGENT_CONVERT)" = 1 ] && profiles="${profiles:+$profiles,}convert"
+  env_set COMPOSE_PROFILES "$profiles"
   PORT=$(env_get WAGENT_PORT)
   PORT=${PORT:-48723}
 }
 
 start() {
   say "Building and starting containers (first run takes a few minutes)"
-  $DOCKER compose up -d --build --remove-orphans
+  $DOCKER compose build --quiet
+  # gateway and agent share the files volume as uid 1000 (older installs used another uid)
+  $DOCKER compose run --rm --no-deps --user 0 --entrypoint chown agent -R 1000:1000 /data/files
+  $DOCKER compose up -d --remove-orphans
   for _ in $(seq 60); do
     curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null 2>&1 && return
     sleep 2

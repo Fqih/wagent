@@ -24,7 +24,7 @@ services:
       AGENT_URL: http://agent:8000
     volumes:
       - wa-auth:/data/auth
-      - files:/data/files:ro
+      - files:/data/files
     mem_limit: 256m
 
   agent:
@@ -41,12 +41,22 @@ services:
       GATEWAY_TOKEN: ${GATEWAY_TOKEN}
       GATEWAY_URL: http://gateway:3000
       CORS_ORIGINS: ${CORS_ORIGINS:-}
+      CONVERTER_URL: http://converter:3000
     extra_hosts:
       - host.docker.internal:host-gateway  # reach an LLM server on the host, e.g. http://host.docker.internal:11434/v1
     ports:
       - "${WAGENT_BIND:-127.0.0.1}:${WAGENT_PORT:-48723}:8000"
     volumes: [files:/data/files]
     mem_limit: 256m
+
+  # Only with WAGENT_CONVERT=1 (install.sh enables the "convert" profile): Office files to PDF for /convert.
+  # LibreOffice starts on the first conversion, so it uses little memory while idle.
+  converter:
+    image: gotenberg/gotenberg:9.12.0-libreoffice
+    profiles: [convert]
+    restart: unless-stopped
+    command: ["gotenberg", "--api-port=3000", "--api-timeout=120s", "--libreoffice-auto-start=false"]
+    mem_limit: 512m
 
   # Only with WAGENT_DOMAIN set (install.sh enables the "https" profile): automatic Let's Encrypt.
   caddy:
