@@ -115,8 +115,10 @@ test('media: accepted files are saved and forwarded, others are reported', async
   const pdf = { documentWithCaptionMessage: { message: { documentMessage: { mimetype: 'application/pdf', fileName: 'slip.pdf', fileLength: 2048, caption: '/convert docx' } } } }
   const big = { imageMessage: { mimetype: 'image/jpeg', fileLength: MAX_MEDIA_BYTES + 1 } }
   const video = { videoMessage: { mimetype: 'video/mp4', fileLength: 10 } }
-  await handleUpsert({ type: 'notify', messages: [dm('DOC', from, {}, pdf), dm('BIG', from, {}, big), dm('VID', from, {}, video), dm('BROKEN', from, {}, pdf)] }, deps)
-  assert.deepEqual(saved, ['DOC', 'BROKEN'])
+  const voice = { audioMessage: { mimetype: 'audio/ogg; codecs=opus', fileLength: 9000, ptt: true } }
+  await handleUpsert({ type: 'notify', messages: [dm('DOC', from, {}, pdf), dm('BIG', from, {}, big), dm('VID', from, {}, video), dm('BROKEN', from, {}, pdf), dm('VN', from, {}, voice)] }, deps)
+  assert.deepEqual(saved, ['DOC', 'BROKEN', 'VN'])
+  assert.equal(posted[4].media.kind, 'audio')
   assert.deepEqual(posted[0].media, { kind: 'document', mime: 'application/pdf', filename: 'slip.pdf', size: 2048, path: 'inbox/DOC.pdf' })
   assert.equal(posted[0].text, '/convert docx')
   assert.equal(posted[1].media_error, 'too_large')

@@ -78,8 +78,8 @@ function textOf(message = {}) {
     ?? ''
 }
 
-// The attachment of a message, if any. Videos, voice notes and stickers are reported so the
-// agent can say they are not supported instead of silently ignoring them.
+// The attachment of a message, if any. Videos and stickers are reported so the agent can say
+// they are not supported instead of silently ignoring them.
 export function mediaOf(message = {}) {
   const doc = message.documentMessage ?? message.documentWithCaptionMessage?.message?.documentMessage
   const [kind, part] = message.imageMessage ? ['image', message.imageMessage]
@@ -94,7 +94,7 @@ export function mediaOf(message = {}) {
 
 // Why an attachment is not downloaded, or null when it is accepted.
 export function mediaRejection(media) {
-  if (!['image', 'document'].includes(media.kind)) return `${media.kind}_not_supported`
+  if (!['image', 'document', 'audio'].includes(media.kind)) return `${media.kind}_not_supported`
   if (media.size > MAX_MEDIA_BYTES) return 'too_large'
   return null
 }

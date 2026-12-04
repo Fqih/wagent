@@ -71,14 +71,14 @@ def check(expected: dict, args: dict) -> list[str]:
 
 
 async def run_case(cfg: dict, system: str, specs: list[dict], text: str, tool, expected: dict) -> dict:
-    body = {"model": cfg["model"], "messages": [{"role": "system", "content": system},
+    body = {"model": cfg["model"], "stream": False, "messages": [{"role": "system", "content": system},
                                                 {"role": "user", "content": text}], "tools": specs}
     started = time.monotonic()
     try:
         data = await llm._request(cfg, "POST", "/chat/completions", body)
         msg = data["choices"][0]["message"]
     except (llm.LLMError, KeyError, IndexError, TypeError) as err:
-        return {"ok": False, "error": str(err)[:120], "ms": round((time.monotonic() - started) * 1000)}
+        return {"ok": False, "valid": False, "error": str(err)[:120], "ms": round((time.monotonic() - started) * 1000)}
     ms = round((time.monotonic() - started) * 1000)
     usage = data.get("usage") or {}
     result = {"ms": ms, "in": usage.get("prompt_tokens", 0), "out": usage.get("completion_tokens", 0)}
@@ -86,7 +86,7 @@ async def run_case(cfg: dict, system: str, specs: list[dict], text: str, tool, e
     if tool is None:
         return {**result, "ok": not calls, "error": None if not calls else f"called {calls[0]['function']['name']}"}
     if not calls:
-        return {**result, "ok": False, "error": "no tool call"}
+        return {**result, "ok": False, "valid": False, "error": "no tool call"}
     name = calls[0]["function"]["name"]
     try:
         args = json.loads(calls[0]["function"].get("arguments") or "{}")

@@ -58,14 +58,17 @@ async function forward(body) {
   return false
 }
 
-const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }
+const EXT = {
+  'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf',
+  'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/aac': 'aac',
+}
 
 // Saves an accepted attachment under FILES_DIR/inbox and returns the path relative to FILES_DIR.
 async function saveMedia(msg, media) {
   const buffer = await downloadMediaMessage(msg, 'buffer', {}, { logger, reuploadRequest: sock.updateMediaMessage })
   if (buffer.length > MAX_MEDIA_BYTES) throw new Error('too large')
   const fromName = media.filename?.match(/\.([A-Za-z0-9]{1,8})$/)?.[1]
-  const ext = (fromName || EXT[media.mime] || 'bin').toLowerCase()
+  const ext = (fromName || EXT[media.mime.split(';')[0].trim()] || 'bin').toLowerCase()
   const rel = `inbox/${msg.key.id.replace(/[^A-Za-z0-9_-]/g, '')}.${ext}`
   await mkdir(path.join(FILES_DIR, 'inbox'), { recursive: true })
   await writeFile(path.join(FILES_DIR, rel), buffer)

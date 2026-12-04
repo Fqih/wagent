@@ -11,7 +11,7 @@ from pathlib import Path
 
 import httpx
 
-from app import agent, commands, db, files, finance, llm, pending, schedule  # noqa: F401 (tools register on import)
+from app import agent, commands, db, files, finance, llm, media, pending, schedule  # noqa: F401 (tools register on import)
 
 log = logging.getLogger(__name__)
 GATEWAY_URL = os.environ.get("GATEWAY_URL", "http://gateway:3000")
@@ -68,7 +68,7 @@ LLM_DOWN = "I could not reach the LLM right now. Check Assistant in the dashboar
 MEDIA_ERRORS = {
     "too_large": "That file is over 10 MB, so I did not save it.",
     "video_not_supported": "Videos are not supported. Send documents or photos.",
-    "audio_not_supported": "Voice notes are not supported yet. Please type your message.",
+    "audio_not_supported": "Voice notes are turned off. Please type your message.",
     "download_failed": "I could not download that file. Please send it again.",
     "save_failed": "I could not save that file. Please send it again.",
 }
@@ -80,6 +80,19 @@ async def handler(msg: dict) -> None:
         if reply := MEDIA_ERRORS.get(msg["media_error"]):  # stickers are ignored quietly
             await send(jid, text=reply, quoted_id=msg_id)
         return
+    heard = None
+    if (msg.get("media") or {}).get("kind") == "audio":
+        if not (await media.settings())["voice"]:
+            (files.FILES_DIR / msg["media"]["path"]).unlink(missing_ok=True)
+            await send(jid, text=MEDIA_ERRORS["audio_not_supported"], quoted_id=msg_id)
+            return
+        try:
+            heard = text = await media.transcribe(msg["media"])
+        except media.MediaError as err:
+            await send(jid, text=f"I could not understand that voice note: {err}", quoted_id=msg_id)
+            return
+        msg = {**msg, "media": None, "text": text}
+        await db.pool().execute("UPDATE messages SET content = $2 WHERE wa_msg_id = $1", msg_id, f"[voice] {text}")
     file_row = None
     if msg.get("media"):
         try:
@@ -101,6 +114,14 @@ async def handler(msg: dict) -> None:
         if (answer := await pending.answer(jid, text, msg.get("quoted_id"))) is not None:
             await send(jid, text=answer, quoted_id=msg_id)
             return
+    if file_row and file_row["mime"].startswith("image/") and media.RECEIPT.search(text):
+        if (await media.settings())["receipts"]:
+            try:
+                await media.propose_receipt(jid, file_row)
+            except media.MediaError as err:
+                await send(jid, text=f"Saved {files.label(file_row)}, but I could not read the receipt: {err}",
+                           quoted_id=msg_id)
+            return
     if file_row and not text:
         await send(jid, text=f"Saved {files.label(file_row)}. Ask me about it, or reply to it with /convert.",
                    quoted_id=msg_id)
@@ -111,6 +132,8 @@ async def handler(msg: dict) -> None:
     except llm.LLMError as err:
         log.warning("llm failed for %s: %s", msg_id, err)
         reply, error = LLM_DOWN, str(err)[:500]
+    if reply and heard:  # show what was heard, so a misheard amount is easy to spot
+        reply = f"🎙 _{heard[:300]}_\n\n{reply}"
     if reply:
         await send(jid, text=reply, quoted_id=msg_id,
                    latency_ms=round((time.monotonic() - started) * 1000), error=error)

@@ -16,6 +16,7 @@ HELP = """*Commands*
 "besok jam 10 rapat sama Budi" - adds an event
 "ingetin minum obat tiap jam 8 malam" - reminders, once or repeating
 "kirimin slip gaji bulan lalu" - finds and sends a saved file
+Voice notes work too. A photo captioned "struk" becomes an expense draft.
 Deleting anything asks first: reply *ya* to that message within 60 seconds.
 
 Add #sensitive to a file caption to store it encrypted; its content never goes to the AI."""

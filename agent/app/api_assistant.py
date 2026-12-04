@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
-from app import agent, auth, crypto, db, llm
+from app import agent, auth, crypto, db, llm, media
 
 router = APIRouter(prefix="/api/assistant", dependencies=[Depends(auth.require_admin)])
 
@@ -49,6 +49,13 @@ class Persona(BaseModel):
         return value
 
 
+class MediaSettings(BaseModel):
+    voice: bool
+    voice_model: str = Field(default="whisper-1", min_length=1, max_length=200)
+    receipts: bool
+    vision_model: str = Field(default="", max_length=200)  # empty = the chat model
+
+
 def key_hint(key: str) -> str:
     return f"{key[:3]}…{key[-4:]}" if len(key) > 10 else ("set" if key else "")
 
@@ -77,7 +84,14 @@ async def get_assistant():
                 "configured": bool(saved.get("base_url") and saved.get("model"))},
         "persona": await agent.persona(),
         "styles": list(agent.STYLES),
+        "media": await media.settings(),
     }
+
+
+@router.put("/media")
+async def put_media(body: MediaSettings):
+    await db.set_setting("media", body.model_dump())
+    return await get_assistant()
 
 
 @router.put("/llm")

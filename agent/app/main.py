@@ -68,7 +68,7 @@ async def gateway_call(path: str, body: dict | None = None) -> dict:
 
 
 class Media(BaseModel):
-    kind: str = Field(pattern="^(image|document)$")
+    kind: str = Field(pattern="^(image|document|audio)$")
     mime: str = Field(max_length=200)
     filename: str | None = Field(default=None, max_length=255)
     size: int = Field(ge=0)

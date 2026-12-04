@@ -9,7 +9,11 @@ const draftPersona = () => ({
   prompt: $('p-prompt').value,
 })
 
-function fill({ llm, persona }) {
+function fill({ llm, persona, media }) {
+  $('m-voice').checked = media.voice
+  $('m-voice-model').value = media.voice_model
+  $('m-receipts').checked = media.receipts
+  $('m-vision-model').value = media.vision_model
   $('llm-url').value = llm.base_url
   $('llm-model').value = llm.model
   $('llm-key').value = ''
@@ -50,6 +54,16 @@ export default {
       busy(e.submitter, $('persona-msg'), async () => {
         fill(await api('/api/assistant/persona', { method: 'PUT', body: draftPersona() }))
         return 'Saved. New messages use this personality.'
+      })
+    })
+    $('media-form').addEventListener('submit', (e) => {
+      e.preventDefault()
+      busy(e.submitter, $('media-msg'), async () => {
+        fill(await api('/api/assistant/media', { method: 'PUT', body: {
+          voice: $('m-voice').checked, voice_model: $('m-voice-model').value,
+          receipts: $('m-receipts').checked, vision_model: $('m-vision-model').value,
+        } }))
+        return 'Saved.'
       })
     })
     $('p-preview').addEventListener('click', (e) => busy(e.target, $('persona-msg'), async () => {
