@@ -9,7 +9,10 @@ const draftPersona = () => ({
   prompt: $('p-prompt').value,
 })
 
-function fill({ llm, persona, media }) {
+function fill({ llm, persona, media, summary }) {
+  $('s-enabled').checked = summary.enabled
+  $('s-hour').value = summary.hour
+  $('s-language').value = summary.language
   $('m-voice').checked = media.voice
   $('m-voice-model').value = media.voice_model
   $('m-voice-url').value = media.voice_base_url
@@ -70,6 +73,23 @@ export default {
         return 'Saved.'
       })
     })
+    $('summary-form').addEventListener('submit', (e) => {
+      e.preventDefault()
+      busy(e.submitter, $('summary-msg'), async () => {
+        fill(await api('/api/assistant/summary', { method: 'PUT', body: {
+          enabled: $('s-enabled').checked, hour: Number($('s-hour').value), language: $('s-language').value,
+        } }))
+        return 'Saved.'
+      })
+    })
+    const showSummary = (path, done) => (e) => busy(e.target, $('summary-msg'), async () => {
+      const { text } = await api(path, { method: 'POST' })
+      $('summary-preview').textContent = text
+      $('summary-preview').hidden = false
+      return done
+    })
+    $('s-preview').addEventListener('click', showSummary('/api/assistant/summary/preview', ''))
+    $('s-send').addEventListener('click', showSummary('/api/assistant/summary/send', 'Sent to your WhatsApp.'))
     $('p-preview').addEventListener('click', (e) => busy(e.target, $('persona-msg'), async () => {
       const { prompt } = await api('/api/assistant/preview', { method: 'POST', body: draftPersona() })
       $('prompt-preview').textContent = prompt
@@ -78,6 +98,7 @@ export default {
   },
   async enter() {
     $('prompt-preview').hidden = true
+    $('summary-preview').hidden = true
     try {
       fill(await api('/api/assistant'))
     } catch (err) {

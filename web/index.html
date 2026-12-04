@@ -259,6 +259,27 @@
           <button type="submit" class="primary">Save</button>
           <p id="media-msg" role="status"></p>
         </form>
+
+        <form id="summary-form" class="card span-2">
+          <h2>Morning summary</h2>
+          <label class="check-label"><input id="s-enabled" type="checkbox"> Send me a summary every morning</label>
+          <div class="grid2">
+            <label>Hour (assistant's time zone)
+              <input id="s-hour" type="number" min="0" max="23" required>
+            </label>
+            <label>Language
+              <select id="s-language"><option value="en">English</option><option value="id">Bahasa Indonesia</option></select>
+            </label>
+          </div>
+          <p class="muted small">Today's events and reminders, this month's spending and budget warnings. Built from your data, not written by the AI.</p>
+          <div class="row">
+            <button type="submit" class="primary">Save</button>
+            <button type="button" id="s-preview">Preview</button>
+            <button type="button" id="s-send">Send now</button>
+          </div>
+          <p id="summary-msg" role="status"></p>
+          <pre id="summary-preview" class="preview" hidden></pre>
+        </form>
         </div>
       </section>
 

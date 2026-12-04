@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
-from app import agent, auth, crypto, db, llm, media
+from app import agent, auth, crypto, db, llm, media, summary, transport
 
 router = APIRouter(prefix="/api/assistant", dependencies=[Depends(auth.require_admin)])
 
@@ -66,6 +66,12 @@ class MediaSettings(BaseModel):
         return value
 
 
+class SummarySettings(BaseModel):
+    enabled: bool
+    hour: int = Field(ge=0, le=23)
+    language: str = Field(pattern="^(en|id)$")
+
+
 async def media_public() -> dict:
     s = await media.settings()
     enc = s.pop("voice_api_key_enc", "")
@@ -105,7 +111,29 @@ async def get_assistant():
         "persona": await agent.persona(),
         "styles": list(agent.STYLES),
         "media": await media_public(),
+        "summary": await summary.settings(),
     }
+
+
+@router.put("/summary")
+async def put_summary(body: SummarySettings):
+    await db.set_setting("summary", body.model_dump())
+    return await get_assistant()
+
+
+@router.post("/summary/preview")
+async def preview_summary():
+    return {"text": await summary.compose()}
+
+
+@router.post("/summary/send")
+async def send_summary():
+    try:
+        return {"text": await summary.send_now()}
+    except ValueError as err:
+        raise HTTPException(400, str(err)) from err
+    except (transport.GatewayError, OSError) as err:
+        raise HTTPException(502, f"could not send: {err}") from err
 
 
 @router.put("/media")

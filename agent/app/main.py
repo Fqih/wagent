@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 from app import (api_activity, api_assistant, api_files, api_finance, api_schedule, api_system, auth, backup, db,
-                 schedule, transport)
+                 schedule, summary, transport)
 
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
 WEB_DIR = Path(os.environ.get("WEB_DIR", Path(__file__).resolve().parents[2] / "web"))
@@ -32,7 +32,8 @@ def normalize_number(value: str) -> str:
 async def lifespan(_app: FastAPI):
     transport.reset()
     await db.connect()
-    tasks = [asyncio.create_task(backup.scheduler()), asyncio.create_task(schedule.worker())]
+    tasks = [asyncio.create_task(backup.scheduler()), asyncio.create_task(schedule.worker()),
+             asyncio.create_task(summary.scheduler())]
     yield
     for task in tasks:
         task.cancel()
