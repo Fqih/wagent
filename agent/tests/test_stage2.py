@@ -109,8 +109,8 @@ async def test_sensitive_files_are_encrypted_and_hidden_from_the_llm(wa):
     on_disk = (root / row["path"]).read_bytes()
     assert b"123456789" not in on_disk and crypto.decrypt_bytes(on_disk) == pdf
     assert await files.search("123456789") == []  # content never indexed
-    assert "sensitive" in (await files.tool_read_file(row["id"]))["error"]
-    assert (await files.tool_search_files("bank"))["files"][0]["snippet"] == ""
+    assert "sensitive" in (await files.tool_ask_file(JID, row["id"], "what is the account number?"))["error"]
+    assert (await files.tool_find_files(JID, "bank"))["files"][0]["snippet"] is None
     res = await http.get(f"/api/files/{row['id']}/download")
     assert res.status_code == 200 and res.content == pdf
 
@@ -182,7 +182,8 @@ async def test_llm_send_file_tool_uses_the_current_chat(wa):
     http, _, sent_files, root = wa
     await deliver(http, root, "T1", data=make_pdf("x"), filename="cv.pdf")
     file_id = (await files.search("cv"))[0]["id"]
-    assert (await files.tool_send_file(file_id, jid="6289999999999@s.whatsapp.net")) == {"error": f"no file #{file_id}"}
+    with pytest.raises(ValueError, match=f"no file #{file_id}"):
+        await files.tool_send_file(file_id, jid="6289999999999@s.whatsapp.net")
     assert (await files.tool_send_file(file_id, jid=JID))["sent"].startswith(f"#{file_id} cv.pdf")
     assert sent_files[0][0]["jid"] == JID
 

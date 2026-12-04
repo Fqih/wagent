@@ -109,7 +109,7 @@ async def test_reply_uses_persona_and_history(client, fake_llm):
     assert [(m["role"], m["content"]) for m in body["messages"][1:]] == [
         ("user", "halo"), ("assistant", "Halo Boss"), ("user", "ingatkan aku")]
     assert body["model"] == "test-model"
-    assert {t["function"]["name"] for t in body["tools"]} >= {"search_files", "read_file", "send_file"}
+    assert {t["function"]["name"] for t in body["tools"]} >= {"find_files", "ask_file", "send_file", "add_transaction", "create_reminder"}
     assert fake_llm.requests[1]["cfg"]["api_key"] == LLM["api_key"]
 
 

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import httpx
 
-from app import agent, commands, db, files, llm
+from app import agent, commands, db, files, finance, llm, pending, schedule  # noqa: F401 (tools register on import)
 
 log = logging.getLogger(__name__)
 GATEWAY_URL = os.environ.get("GATEWAY_URL", "http://gateway:3000")
@@ -97,6 +97,10 @@ async def handler(msg: dict) -> None:
         else:
             await send(jid, text=out["text"], quoted_id=msg_id)
         return
+    if not file_row and pending.is_answer(text):
+        if (answer := await pending.answer(jid, text, msg.get("quoted_id"))) is not None:
+            await send(jid, text=answer, quoted_id=msg_id)
+            return
     if file_row and not text:
         await send(jid, text=f"Saved {files.label(file_row)}. Ask me about it, or reply to it with /convert.",
                    quoted_id=msg_id)

@@ -11,7 +11,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from app import api_activity, api_assistant, api_files, api_system, auth, backup, db, transport
+from app import (api_activity, api_assistant, api_files, api_finance, api_schedule, api_system, auth, backup, db,
+                 schedule, transport)
 
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
 WEB_DIR = Path(os.environ.get("WEB_DIR", Path(__file__).resolve().parents[2] / "web"))
@@ -31,7 +32,7 @@ def normalize_number(value: str) -> str:
 async def lifespan(_app: FastAPI):
     transport.reset()
     await db.connect()
-    tasks = [asyncio.create_task(backup.scheduler())]
+    tasks = [asyncio.create_task(backup.scheduler()), asyncio.create_task(schedule.worker())]
     yield
     for task in tasks:
         task.cancel()
@@ -51,6 +52,8 @@ app.include_router(api_assistant.router)
 app.include_router(api_activity.router)
 app.include_router(api_files.router)
 app.include_router(api_system.router)
+app.include_router(api_schedule.router)
+app.include_router(api_finance.router)
 admin = [Depends(auth.require_admin)]
 gateway_only = [Depends(auth.require_gateway)]
 

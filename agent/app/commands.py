@@ -10,6 +10,14 @@ HELP = """*Commands*
 /convert <format> - reply to a file with it, or send a file with it as the caption
   images: pdf, png, jpg - PDF: docx, txt (text only) - Office files: pdf
 
+*Just say it*
+"makan siang 35rb" - records an expense ("gajian 8jt" for income)
+"total pengeluaran bulan ini?" / "budget makan 1,5jt" / "sisa budget?"
+"besok jam 10 rapat sama Budi" - adds an event
+"ingetin minum obat tiap jam 8 malam" - reminders, once or repeating
+"kirimin slip gaji bulan lalu" - finds and sends a saved file
+Deleting anything asks first: reply *ya* to that message within 60 seconds.
+
 Add #sensitive to a file caption to store it encrypted; its content never goes to the AI."""
 
 

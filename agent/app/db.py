@@ -47,3 +47,12 @@ async def get_setting(key: str, default=None):
 async def set_setting(key: str, value) -> None:
     await _pool.execute("INSERT INTO settings (key, value) VALUES ($1, $2) "
                         "ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()", key, value)
+
+
+async def owner_jid() -> str | None:
+    """The chat the dashboard writes to: whoever messaged the bot last, else the first allowed number."""
+    jid = await _pool.fetchval("SELECT jid FROM messages WHERE role = 'user' ORDER BY created_at DESC LIMIT 1")
+    if jid:
+        return jid
+    numbers = await get_setting("whitelist", [])
+    return f"{numbers[0]}@s.whatsapp.net" if numbers else None

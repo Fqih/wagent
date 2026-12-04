@@ -33,6 +33,8 @@
       <nav id="nav">
         <a href="#/overview">Overview</a>
         <a href="#/chats">Chats</a>
+        <a href="#/schedule">Schedule</a>
+        <a href="#/finance">Finance</a>
         <a href="#/files">Files</a>
         <span class="nav-group">Settings</span>
         <a href="#/assistant">Assistant</a>
@@ -60,6 +62,95 @@
             <button id="chat-more" hidden>Load older</button>
             <ul id="chat-messages" class="bubbles"></ul>
           </div>
+        </div>
+      </section>
+
+      <section id="schedule" hidden>
+        <h1>Schedule</h1>
+        <p id="schedule-msg" class="error" role="alert"></p>
+        <div class="bento">
+          <section class="card span-2">
+            <h2>Upcoming events</h2>
+            <ul id="event-list" class="files"></ul>
+          </section>
+          <section class="card span-2">
+            <h2>Reminders</h2>
+            <ul id="reminder-list" class="files"></ul>
+          </section>
+          <form id="event-form" class="card span-2">
+            <h2>Add event</h2>
+            <label>Title <input id="ev-title" maxlength="200" required></label>
+            <div class="grid2">
+              <label>Starts <input id="ev-start" type="datetime-local" required></label>
+              <label>Remind me
+                <select id="ev-remind">
+                  <option value="">no reminder</option>
+                  <option value="0">at the start</option>
+                  <option value="15">15 minutes before</option>
+                  <option value="60" selected>1 hour before</option>
+                  <option value="1440">1 day before</option>
+                </select>
+              </label>
+            </div>
+            <label>Notes <input id="ev-notes" maxlength="2000"></label>
+            <button type="submit" class="primary">Add event</button>
+            <p id="ev-out" class="small" role="status"></p>
+          </form>
+          <form id="reminder-form" class="card span-2">
+            <h2>Add reminder</h2>
+            <label>Message <input id="rm-text" maxlength="500" required></label>
+            <div class="grid2">
+              <label>When <input id="rm-due" type="datetime-local" required></label>
+              <label>Repeat
+                <select id="rm-repeat">
+                  <option value="">once</option>
+                  <option value="daily">every day</option>
+                  <option value="weekly">every week</option>
+                  <option value="monthly">every month</option>
+                </select>
+              </label>
+            </div>
+            <p class="muted small">Times are in the assistant's time zone (<span class="tz-label"></span>). You can also just tell the bot: "ingatkan aku minum obat tiap jam 8 pagi".</p>
+            <button type="submit" class="primary">Add reminder</button>
+            <p id="rm-out" class="small" role="status"></p>
+          </form>
+        </div>
+      </section>
+
+      <section id="finance" hidden>
+        <h1>Finance</h1>
+        <div class="row toolbar">
+          <input id="fin-period" type="month" aria-label="Month">
+          <button id="fin-export" type="button">Export CSV</button>
+        </div>
+        <p id="finance-msg" class="error" role="alert"></p>
+        <div id="finance-grid" class="bento"></div>
+        <div class="bento below">
+          <form id="tx-form" class="card span-2">
+            <h2>Add transaction</h2>
+            <div class="grid2">
+              <label>Type
+                <select id="tx-type"><option value="out">Expense</option><option value="in">Income</option></select>
+              </label>
+              <label>Amount (Rp) <input id="tx-amount" type="number" min="1" step="1" inputmode="numeric" required></label>
+              <label>Category <input id="tx-category" maxlength="50" list="tx-categories" required></label>
+              <label>Date <input id="tx-date" type="datetime-local"></label>
+            </div>
+            <datalist id="tx-categories"></datalist>
+            <label>Note <input id="tx-note" maxlength="500"></label>
+            <button type="submit" class="primary">Add</button>
+            <p id="tx-out" class="small" role="status"></p>
+          </form>
+          <form id="budget-form" class="card span-2">
+            <h2>Monthly budget</h2>
+            <div class="grid2">
+              <label>Category <input id="bg-category" maxlength="50" list="tx-categories" required></label>
+              <label>Limit (Rp) <input id="bg-limit" type="number" min="1" step="1" inputmode="numeric" required></label>
+            </div>
+            <button type="submit" class="primary">Save budget</button>
+            <p id="bg-out" class="small" role="status"></p>
+            <p class="muted small">Or tell the bot: "budget makan 1,5jt sebulan". Ask "sisa budget bulan ini?" any time.</p>
+          </form>
         </div>
       </section>
 

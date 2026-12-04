@@ -74,3 +74,24 @@ export const WA_STATE = {
   reconnecting: 'reconnecting', logged_out: 'logged out', stopped: 'stopped', starting: 'starting',
   error: 'error', unreachable: 'gateway unreachable',
 }
+
+// Fetch an authenticated file and hand it to the browser as a download.
+export async function download(path, filename) {
+  const res = await fetch(store.server + path, { headers: { authorization: `Bearer ${store.token}` } })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  const url = URL.createObjectURL(await res.blob())
+  el('a', { href: url, download: filename }).click()
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
+}
+
+// Swap a row's buttons for "question  Yes  Cancel"; Cancel puts the old buttons back.
+export function confirmInline(box, question, yesLabel, onYes) {
+  const before = [...box.childNodes]
+  const yes = el('button', { type: 'button', class: 'danger' }, yesLabel)
+  const no = el('button', { type: 'button' }, 'Cancel')
+  yes.addEventListener('click', () => { yes.disabled = true; onYes() })
+  no.addEventListener('click', () => box.replaceChildren(...before))
+  box.replaceChildren(el('span', { class: 'small' }, question), yes, no)
+}
+
+export const rupiah = (n) => `Rp${new Intl.NumberFormat('id-ID').format(n)}`
