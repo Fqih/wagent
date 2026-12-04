@@ -240,7 +240,17 @@
           <label>Transcription model
             <input id="m-voice-model" list="models" placeholder="whisper-1" required>
           </label>
-          <p class="muted small">Uses the same connection's <code>/audio/transcriptions</code>, e.g. <code>whisper-1</code> on OpenAI or <code>openai/whisper-1</code> on 9Router. The audio is deleted right after.</p>
+          <label>Transcription API base URL
+            <input id="m-voice-url" list="voice-presets" placeholder="empty = the LLM connection above">
+          </label>
+          <datalist id="voice-presets">
+            <option value="https://api.groq.com/openai/v1">Groq (free tier, model whisper-large-v3-turbo)</option>
+            <option value="https://api.openai.com/v1">OpenAI (model whisper-1)</option>
+          </datalist>
+          <label>Transcription API key
+            <input id="m-voice-key" type="password" autocomplete="off">
+          </label>
+          <p class="muted small">Any OpenAI-compatible <code>/audio/transcriptions</code>. Not every LLM proxy offers it; Groq's free whisper works well for Indonesian. The audio is deleted right after.</p>
           <label class="check-label"><input id="m-receipts" type="checkbox"> Read receipt photos</label>
           <label>Vision model
             <input id="m-vision-model" list="models" placeholder="empty = the chat model">

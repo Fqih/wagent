@@ -52,8 +52,28 @@ class Persona(BaseModel):
 class MediaSettings(BaseModel):
     voice: bool
     voice_model: str = Field(default="whisper-1", min_length=1, max_length=200)
+    voice_base_url: str = Field(default="", max_length=300)  # empty = the LLM connection above
+    voice_api_key: str = Field(default="", max_length=1000)  # empty = keep the saved key
     receipts: bool
     vision_model: str = Field(default="", max_length=200)  # empty = the chat model
+
+    @field_validator("voice_base_url")
+    @classmethod
+    def http_url(cls, value: str) -> str:
+        value = value.strip().rstrip("/")
+        if value and not value.startswith(("http://", "https://")):
+            raise ValueError("base URL must start with http:// or https://")
+        return value
+
+
+async def media_public() -> dict:
+    s = await media.settings()
+    enc = s.pop("voice_api_key_enc", "")
+    try:
+        hint = key_hint(crypto.decrypt(enc)) if enc else ""
+    except ValueError:
+        hint = ""
+    return {**s, "voice_key_hint": hint}
 
 
 def key_hint(key: str) -> str:
@@ -84,13 +104,18 @@ async def get_assistant():
                 "configured": bool(saved.get("base_url") and saved.get("model"))},
         "persona": await agent.persona(),
         "styles": list(agent.STYLES),
-        "media": await media.settings(),
+        "media": await media_public(),
     }
 
 
 @router.put("/media")
 async def put_media(body: MediaSettings):
-    await db.set_setting("media", body.model_dump())
+    saved = await db.get_setting("media", {})
+    values = body.model_dump(exclude={"voice_api_key"})
+    if body.voice_base_url:
+        values["voice_api_key_enc"] = (crypto.encrypt(body.voice_api_key) if body.voice_api_key
+                                       else saved.get("voice_api_key_enc", ""))
+    await db.set_setting("media", values)
     return await get_assistant()
 
 

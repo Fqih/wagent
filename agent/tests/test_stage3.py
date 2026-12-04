@@ -107,9 +107,30 @@ def test_streamed_reply_is_rebuilt():
 
 async def test_media_settings_api(wa):
     http, _, _ = wa
-    assert (await http.get("/api/assistant")).json()["media"] == media.DEFAULTS
+    assert (await http.get("/api/assistant")).json()["media"] == {**media.DEFAULTS, "voice_key_hint": ""}
     res = await http.put("/api/assistant/media", json={"voice": True, "voice_model": "openai/whisper-1",
                                                        "receipts": False, "vision_model": ""})
     assert res.json()["media"]["voice_model"] == "openai/whisper-1"
     assert (await http.put("/api/assistant/media", json={"voice": True, "voice_model": "",
                                                          "receipts": True})).status_code == 422
+
+
+async def test_separate_transcription_connection(wa, monkeypatch):
+    http, gateway, root = wa
+    body = {"voice": True, "voice_model": "whisper-large-v3-turbo", "voice_base_url": "https://stt.example/v1/",
+            "voice_api_key": "gsk-test-key-0000000000", "receipts": True}  # gitleaks:allow (fake test key)
+    shown = (await http.put("/api/assistant/media", json=body)).json()["media"]
+    assert shown["voice_key_hint"] == "gsk…0000" and "voice_api_key_enc" not in shown
+    assert "gsk-test" not in json.dumps(await db.get_setting("media"))  # stored encrypted
+    await http.put("/api/assistant/media", json={**body, "voice_api_key": ""})  # keeps the key
+    seen = []
+
+    async def fake(cfg, model, data, filename, mime):
+        seen.append((cfg, model))
+        return "halo"
+
+    monkeypatch.setattr(llm, "transcribe", fake)
+    await deliver(http, root, "VS1", data=b"OggS", mime="audio/ogg", filename="n.ogg", kind="audio")
+    assert seen == [({"base_url": "https://stt.example/v1", "api_key": "gsk-test-key-0000000000"},
+                     "whisper-large-v3-turbo")]
+    assert gateway.sent[-1]["text"].startswith("🎙 _halo_")  # no chat LLM configured: still transcribed

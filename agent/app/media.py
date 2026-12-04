@@ -5,9 +5,10 @@ import json
 import re
 from datetime import datetime
 
-from app import db, files, finance, fmt, llm, pending
+from app import crypto, db, files, finance, fmt, llm, pending
 
-DEFAULTS = {"voice": True, "voice_model": "whisper-1", "receipts": True, "vision_model": ""}
+# voice_base_url empty = the chat LLM connection; the key is stored encrypted as voice_api_key_enc
+DEFAULTS = {"voice": True, "voice_model": "whisper-1", "voice_base_url": "", "receipts": True, "vision_model": ""}
 RECEIPT = re.compile(r"\b(struk|nota|bon|receipt|kwitansi|invoice|belanja)\b", re.I)
 RECEIPT_PROMPT = (
     "Read this receipt photo. Reply with JSON only, no prose: "
@@ -33,13 +34,23 @@ async def _config() -> dict:
     return cfg
 
 
+async def _voice_config(s: dict) -> dict:
+    if not s["voice_base_url"]:
+        return await _config()
+    try:
+        key = crypto.decrypt(s["voice_api_key_enc"]) if s.get("voice_api_key_enc") else ""
+    except ValueError as err:
+        raise MediaError(str(err)) from err
+    return {"base_url": s["voice_base_url"], "api_key": key}
+
+
 async def transcribe(media: dict) -> str:
     """Voice note to text. The audio is deleted afterwards either way; it is never stored."""
     path = files.FILES_DIR / media["path"]
     try:
         data = path.read_bytes()
         s = await settings()
-        text = await llm.transcribe(await _config(), s["voice_model"], data, path.name, media["mime"].split(";")[0])
+        text = await llm.transcribe(await _voice_config(s), s["voice_model"], data, path.name, media["mime"].split(";")[0])
     except llm.LLMError as err:
         raise MediaError(str(err)) from err
     finally:

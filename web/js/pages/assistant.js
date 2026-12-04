@@ -12,6 +12,9 @@ const draftPersona = () => ({
 function fill({ llm, persona, media }) {
   $('m-voice').checked = media.voice
   $('m-voice-model').value = media.voice_model
+  $('m-voice-url').value = media.voice_base_url
+  $('m-voice-key').value = ''
+  $('m-voice-key').placeholder = media.voice_key_hint ? `saved (${media.voice_key_hint}); leave empty to keep` : 'only for a separate URL'
   $('m-receipts').checked = media.receipts
   $('m-vision-model').value = media.vision_model
   $('llm-url').value = llm.base_url
@@ -61,6 +64,7 @@ export default {
       busy(e.submitter, $('media-msg'), async () => {
         fill(await api('/api/assistant/media', { method: 'PUT', body: {
           voice: $('m-voice').checked, voice_model: $('m-voice-model').value,
+          voice_base_url: $('m-voice-url').value, voice_api_key: $('m-voice-key').value,
           receipts: $('m-receipts').checked, vision_model: $('m-vision-model').value,
         } }))
         return 'Saved.'
