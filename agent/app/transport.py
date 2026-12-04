@@ -8,7 +8,7 @@ import os
 
 import httpx
 
-from app import db
+from app import agent, db, llm
 
 log = logging.getLogger(__name__)
 GATEWAY_URL = os.environ.get("GATEWAY_URL", "http://gateway:3000")
@@ -45,10 +45,17 @@ async def send(jid: str, text: str | None = None, file_path: str | None = None, 
     return res["id"]
 
 
+LLM_DOWN = "I could not reach the LLM right now. Check Assistant in the dashboard, then try again."
+
+
 async def handler(msg: dict) -> None:
-    """Placeholder until the assistant exists (stage 1)."""
-    await send(msg["jid"], text="wagent is connected. The assistant is not configured yet.",
-               quoted_id=msg["wa_msg_id"])
+    try:
+        text = await agent.reply(msg["jid"])
+    except llm.LLMError as err:
+        log.warning("llm failed for %s: %s", msg["wa_msg_id"], err)
+        text = LLM_DOWN
+    if text:
+        await send(msg["jid"], text=text, quoted_id=msg["wa_msg_id"])
 
 
 async def on_message(msg: dict) -> bool:

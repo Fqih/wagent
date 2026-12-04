@@ -11,80 +11,181 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="bar">
+  <section id="connect" class="card narrow">
     <span class="brand"><img src="assets/logo-mark.svg" alt="" width="28" height="28"> wagent</span>
-    <nav id="nav" hidden>
-      <button data-tab="whatsapp" class="tab active">WhatsApp</button>
-      <button data-tab="access" class="tab">Access</button>
-      <button data-tab="account" class="tab">Account</button>
-    </nav>
-  </header>
+    <h1>Connect to your server</h1>
+    <p class="muted">wagent runs on your own server. This page only talks to the address you enter; nothing is stored anywhere else.</p>
+    <form id="connect-form">
+      <label>Server URL
+        <input id="server" type="url" placeholder="https://your-server.example.com" required>
+      </label>
+      <label>Admin password
+        <input id="password" type="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit" class="primary">Sign in</button>
+      <p id="connect-error" class="error" role="alert"></p>
+    </form>
+  </section>
 
-  <main>
-    <section id="connect" class="card narrow">
-      <h1>Connect to your server</h1>
-      <p class="muted">wagent runs on your own server. This page only talks to the address you enter; nothing is stored anywhere else.</p>
-      <form id="connect-form">
-        <label>Server URL
-          <input id="server" type="url" placeholder="https://your-server.example.com" required>
-        </label>
-        <label>Admin password
-          <input id="password" type="password" autocomplete="current-password" required>
-        </label>
-        <button type="submit" class="primary">Sign in</button>
-        <p id="connect-error" class="error" role="alert"></p>
-      </form>
-    </section>
+  <div id="shell" class="shell" hidden>
+    <aside class="side">
+      <span class="brand"><img src="assets/logo-mark.svg" alt="" width="28" height="28"> wagent</span>
+      <nav id="nav">
+        <a href="#/overview">Overview</a>
+        <a href="#/chats">Chats</a>
+        <span class="nav-group">Settings</span>
+        <a href="#/assistant">Assistant</a>
+        <a href="#/whatsapp">WhatsApp</a>
+        <a href="#/access">Access</a>
+        <a href="#/account">Account</a>
+      </nav>
+    </aside>
 
-    <section id="whatsapp" class="card" hidden>
-      <h1>WhatsApp</h1>
-      <p>Status: <span id="wa-state" class="badge">…</span> <span id="wa-me" class="muted"></span></p>
-      <p id="wa-error" class="error" role="alert"></p>
+    <main>
+      <section id="overview" hidden>
+        <h1>Overview</h1>
+        <p id="overview-error" class="error" role="alert"></p>
+        <div id="overview-cards" class="stats"></div>
+        <div id="overview-setup"></div>
+        <section class="card">
+          <h2>Recent messages</h2>
+          <ul id="overview-recent" class="list"></ul>
+        </section>
+      </section>
 
-      <form id="pair-form">
-        <h2>Link the bot number</h2>
-        <p class="muted">Enter the number of the WhatsApp account that will act as the bot, with country code.</p>
-        <label>Bot phone number
-          <input id="pair-phone" type="tel" placeholder="62851…" required>
-        </label>
-        <button type="submit" class="primary">Get pairing code</button>
-      </form>
-      <div id="pair-code" hidden>
-        <p>On the bot phone open <strong>WhatsApp → Linked devices → Link a device → Link with phone number instead</strong> and enter:</p>
-        <p class="code" id="pair-code-value"></p>
-        <p class="muted">The code expires after a few minutes. Press the button again for a new one.</p>
-      </div>
+      <section id="chats" hidden>
+        <h1>Chats</h1>
+        <p id="chats-error" class="error" role="alert"></p>
+        <div class="chat-layout">
+          <ul id="chat-list" class="chat-list card"></ul>
+          <div class="card chat-pane">
+            <h2 id="chat-title"></h2>
+            <button id="chat-more" hidden>Load older</button>
+            <ul id="chat-messages" class="bubbles"></ul>
+          </div>
+        </div>
+      </section>
 
-      <div class="danger-zone">
-        <button id="logout-wa" class="danger">Unlink WhatsApp</button>
-        <span id="logout-confirm" hidden>Unlink the bot? <button id="logout-yes" class="danger">Yes, unlink</button> <button id="logout-no">Cancel</button></span>
-      </div>
-    </section>
+      <section id="assistant" hidden>
+        <h1>Assistant</h1>
+        <form id="llm-form" class="card">
+          <h2>LLM connection <span id="llm-badge" class="badge"></span></h2>
+          <p class="muted">Any OpenAI-compatible API: 9Router, OpenRouter, OpenAI, Ollama, LiteLLM. The key is stored encrypted on your server and never shown again.</p>
+          <label>Base URL
+            <input id="llm-url" list="llm-presets" placeholder="https://openrouter.ai/api/v1" required>
+          </label>
+          <datalist id="llm-presets">
+            <option value="https://openrouter.ai/api/v1">OpenRouter</option>
+            <option value="https://api.openai.com/v1">OpenAI</option>
+            <option value="http://host.docker.internal:20128/v1">9Router on this server</option>
+            <option value="http://host.docker.internal:11434/v1">Ollama on this server</option>
+          </datalist>
+          <label>API key
+            <input id="llm-key" type="password" autocomplete="off">
+          </label>
+          <label>Model
+            <span class="row">
+              <input id="llm-model" list="models" placeholder="e.g. openai/gpt-4.1-mini">
+              <button type="button" id="llm-load">Load models</button>
+            </span>
+          </label>
+          <datalist id="models"></datalist>
+          <div class="row">
+            <button type="submit" class="primary">Save</button>
+            <button type="button" id="llm-test">Test connection</button>
+          </div>
+          <p id="llm-msg" role="status"></p>
+        </form>
 
-    <section id="access" class="card" hidden>
-      <h1>Access</h1>
-      <p class="muted">Only these numbers can talk to your assistant. Messages from anyone else are dropped by the gateway before they reach the agent.</p>
-      <ul id="numbers" class="list"></ul>
-      <form id="number-form" class="row">
-        <input id="number" type="tel" placeholder="62812…" required>
-        <button type="submit">Add</button>
-      </form>
-      <button id="save-numbers" class="primary">Save</button>
-      <p id="access-msg" role="status"></p>
-    </section>
+        <form id="persona-form" class="card">
+          <h2>Personality</h2>
+          <div class="grid2">
+            <label>Name
+              <input id="p-name" maxlength="40" required>
+            </label>
+            <label>Style
+              <select id="p-style">
+                <option value="casual">Casual</option>
+                <option value="formal">Formal</option>
+                <option value="concise">Concise</option>
+                <option value="custom">Custom (only the instructions below)</option>
+              </select>
+            </label>
+            <label>Language
+              <input id="p-language" list="languages" placeholder="auto">
+            </label>
+            <label>Timezone
+              <input id="p-timezone" list="timezones" required>
+            </label>
+          </div>
+          <datalist id="languages">
+            <option value="auto">Match the owner</option>
+            <option value="English"></option>
+            <option value="Indonesian"></option>
+          </datalist>
+          <datalist id="timezones"></datalist>
+          <label>Instructions
+            <textarea id="p-prompt" rows="6" maxlength="4000" placeholder="Who the assistant is, how it talks, what it should know about you. E.g. Call me Boss. Short replies with a bit of humour."></textarea>
+          </label>
+          <div class="row">
+            <button type="submit" class="primary">Save</button>
+            <button type="button" id="p-preview">Preview system prompt</button>
+          </div>
+          <p id="persona-msg" role="status"></p>
+          <pre id="prompt-preview" class="preview" hidden></pre>
+        </form>
+      </section>
 
-    <section id="account" class="card" hidden>
-      <h1>Account</h1>
-      <form id="password-form">
-        <label>Current password <input id="pw-current" type="password" autocomplete="current-password" required></label>
-        <label>New password (10+ characters) <input id="pw-new" type="password" minlength="10" autocomplete="new-password" required></label>
-        <button type="submit" class="primary">Change password</button>
-        <p id="password-msg" role="status"></p>
-      </form>
-      <p class="muted">Connected to <span id="server-label"></span></p>
-      <button id="sign-out">Sign out</button>
-    </section>
-  </main>
-  <script src="app.js"></script>
+      <section id="whatsapp" class="card" hidden>
+        <h1>WhatsApp</h1>
+        <p>Status: <span id="wa-state" class="badge">…</span> <span id="wa-me" class="muted"></span></p>
+        <p id="wa-error" class="error" role="alert"></p>
+
+        <form id="pair-form">
+          <h2>Link the bot number</h2>
+          <p class="muted">Enter the number of the WhatsApp account that will act as the bot, with country code.</p>
+          <label>Bot phone number
+            <input id="pair-phone" type="tel" placeholder="62851…" required>
+          </label>
+          <button type="submit" class="primary">Get pairing code</button>
+        </form>
+        <div id="pair-code" hidden>
+          <p>On the bot phone open <strong>WhatsApp → Linked devices → Link a device → Link with phone number instead</strong> and enter:</p>
+          <p class="code" id="pair-code-value"></p>
+          <p class="muted">The code expires after a few minutes. Press the button again for a new one.</p>
+        </div>
+
+        <div class="danger-zone">
+          <button id="logout-wa" class="danger">Unlink WhatsApp</button>
+          <span id="logout-confirm" hidden>Unlink the bot? <button id="logout-yes" class="danger">Yes, unlink</button> <button id="logout-no">Cancel</button></span>
+        </div>
+      </section>
+
+      <section id="access" class="card" hidden>
+        <h1>Access</h1>
+        <p class="muted">Only these numbers can talk to your assistant. Messages from anyone else are dropped by the gateway before they reach the agent.</p>
+        <ul id="numbers" class="list"></ul>
+        <form id="number-form" class="row">
+          <input id="number" type="tel" placeholder="62812…" required>
+          <button type="submit">Add</button>
+        </form>
+        <button id="save-numbers" class="primary">Save</button>
+        <p id="access-msg" role="status"></p>
+      </section>
+
+      <section id="account" class="card" hidden>
+        <h1>Account</h1>
+        <form id="password-form">
+          <label>Current password <input id="pw-current" type="password" autocomplete="current-password" required></label>
+          <label>New password (10+ characters) <input id="pw-new" type="password" minlength="10" autocomplete="new-password" required></label>
+          <button type="submit" class="primary">Change password</button>
+          <p id="password-msg" role="status"></p>
+        </form>
+        <p class="muted">Connected to <span id="server-label"></span></p>
+        <button id="sign-out">Sign out</button>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

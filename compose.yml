@@ -41,6 +41,8 @@ services:
       GATEWAY_TOKEN: ${GATEWAY_TOKEN}
       GATEWAY_URL: http://gateway:3000
       CORS_ORIGINS: ${CORS_ORIGINS:-}
+    extra_hosts:
+      - host.docker.internal:host-gateway  # reach an LLM server on the host, e.g. http://host.docker.internal:11434/v1
     ports:
       - "${WAGENT_BIND:-127.0.0.1}:${WAGENT_PORT:-48723}:8000"
     volumes: [files:/data/files]

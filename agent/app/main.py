@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from app import auth, db, transport
+from app import api_activity, api_assistant, auth, db, transport
 
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
 WEB_DIR = Path(os.environ.get("WEB_DIR", Path(__file__).resolve().parents[2] / "web"))
@@ -43,6 +43,8 @@ app.add_middleware(
     allow_headers=["authorization", "content-type"],
     allow_private_network=True,  # UI on a public origin calling a tailnet (private) address
 )
+app.include_router(api_assistant.router)
+app.include_router(api_activity.router)
 admin = [Depends(auth.require_admin)]
 gateway_only = [Depends(auth.require_gateway)]
 

@@ -1,0 +1,69 @@
+import { $, api, busy, el } from '../core.js'
+
+const draftLLM = () => ({ base_url: $('llm-url').value, model: $('llm-model').value, api_key: $('llm-key').value })
+const draftPersona = () => ({
+  name: $('p-name').value,
+  style: $('p-style').value,
+  language: $('p-language').value || 'auto',
+  timezone: $('p-timezone').value,
+  prompt: $('p-prompt').value,
+})
+
+function fill({ llm, persona }) {
+  $('llm-url').value = llm.base_url
+  $('llm-model').value = llm.model
+  $('llm-key').value = ''
+  $('llm-key').placeholder = llm.key_hint ? `saved (${llm.key_hint}); leave empty to keep` : 'none'
+  $('llm-badge').textContent = llm.configured ? 'connected' : 'not set up'
+  $('llm-badge').dataset.state = llm.configured ? 'open' : 'unpaired'
+  $('p-name').value = persona.name
+  $('p-style').value = persona.style
+  $('p-language').value = persona.language
+  // a fresh install has UTC; suggest the browser's zone until the owner saves
+  $('p-timezone').value = persona.timezone === 'UTC' ? Intl.DateTimeFormat().resolvedOptions().timeZone : persona.timezone
+  $('p-prompt').value = persona.prompt
+}
+
+export default {
+  init() {
+    const zones = Intl.supportedValuesOf?.('timeZone') || []
+    $('timezones').replaceChildren(...zones.map((z) => el('option', { value: z })))
+
+    $('llm-load').addEventListener('click', (e) => busy(e.target, $('llm-msg'), async () => {
+      const { models } = await api('/api/assistant/models', { method: 'POST', body: draftLLM() })
+      $('models').replaceChildren(...models.map((m) => el('option', { value: m })))
+      return `${models.length} models found. Pick one in the Model field.`
+    }))
+    $('llm-test').addEventListener('click', (e) => busy(e.target, $('llm-msg'), async () => {
+      const { reply, ms } = await api('/api/assistant/test', { method: 'POST', body: draftLLM() })
+      return `Works: "${reply}" in ${ms} ms.`
+    }))
+    $('llm-form').addEventListener('submit', (e) => {
+      e.preventDefault()
+      busy(e.submitter, $('llm-msg'), async () => {
+        fill(await api('/api/assistant/llm', { method: 'PUT', body: draftLLM() }))
+        return 'Saved.'
+      })
+    })
+    $('persona-form').addEventListener('submit', (e) => {
+      e.preventDefault()
+      busy(e.submitter, $('persona-msg'), async () => {
+        fill(await api('/api/assistant/persona', { method: 'PUT', body: draftPersona() }))
+        return 'Saved. New messages use this personality.'
+      })
+    })
+    $('p-preview').addEventListener('click', (e) => busy(e.target, $('persona-msg'), async () => {
+      const { prompt } = await api('/api/assistant/preview', { method: 'POST', body: draftPersona() })
+      $('prompt-preview').textContent = prompt
+      $('prompt-preview').hidden = false
+    }))
+  },
+  async enter() {
+    $('prompt-preview').hidden = true
+    try {
+      fill(await api('/api/assistant'))
+    } catch (err) {
+      $('llm-msg').textContent = err.message
+    }
+  },
+}
