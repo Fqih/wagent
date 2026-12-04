@@ -11,7 +11,8 @@
 #   WAGENT_PORT    local port of the UI/API    (default 48723, also the Tailscale HTTPS port)
 #   WAGENT_DOMAIN  public domain pointing here; enables Caddy with Let's Encrypt
 #   WAGENT_CONVERT 1 = add the Office converter for /convert (LibreOffice, ~1 GB disk)
-#   WAGENT_REF     git branch or tag            (default main)
+#   WAGENT_REF     git branch or tag            (default main; a vX.Y.Z tag pulls images X.Y.Z)
+#   WAGENT_BUILD   1 = build images locally instead of pulling them from GHCR
 set -eu
 
 UI=https://wagent.faqihhakim.tech
@@ -73,8 +74,13 @@ configure() {
 }
 
 start() {
-  say "Building and starting containers (first run takes a few minutes)"
-  $DOCKER compose build --quiet
+  WAGENT_VERSION=$(printf '%s' "${WAGENT_REF:-}" | sed -n 's/^v\([0-9].*\)/\1/p')
+  export WAGENT_VERSION
+  # prebuilt images from GHCR; build locally when asked (WAGENT_BUILD=1) or when the pull fails
+  if [ "${WAGENT_BUILD:-}" = 1 ] || ! { say "Downloading images"; $DOCKER compose pull --quiet; }; then
+    say "Building images (first run takes a few minutes)"
+    $DOCKER compose build --quiet
+  fi
   # gateway and agent share the files volume as uid 1000 (older installs used another uid)
   $DOCKER compose run --rm --no-deps --user 0 --entrypoint chown agent -R 1000:1000 /data/files /data/backups
   $DOCKER compose up -d --remove-orphans

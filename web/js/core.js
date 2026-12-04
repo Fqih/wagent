@@ -1,3 +1,5 @@
+import { demoApi, isDemo } from './demo.js'
+
 // Shared helpers: storage, API client, tiny DOM helpers. No framework, no build step.
 // Token lives in sessionStorage (gone when the tab closes); the server URL in localStorage.
 
@@ -15,6 +17,7 @@ export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn }
 export const signOut = () => onUnauthorized()
 
 export async function api(path, { method = 'GET', body } = {}) {
+  if (isDemo) return demoApi(path, { method })
   const res = await fetch(store.server + path, {
     method,
     headers: { 'content-type': 'application/json', ...(store.token && { authorization: `Bearer ${store.token}` }) },
@@ -77,6 +80,7 @@ export const WA_STATE = {
 
 // Fetch an authenticated file and hand it to the browser as a download.
 export async function download(path, filename) {
+  if (isDemo) throw new Error('Downloads are not available in the demo.')
   const res = await fetch(store.server + path, { headers: { authorization: `Bearer ${store.token}` } })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   const url = URL.createObjectURL(await res.blob())

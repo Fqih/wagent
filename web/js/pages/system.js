@@ -1,15 +1,11 @@
-import { $, api, busy, el, store, when } from '../core.js'
+import { $, api, busy, download as fetchFile, el, when } from '../core.js'
 
 const size = (n) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`)
 
 async function download(name, button) {
   button.disabled = true
   try {
-    const res = await fetch(`${store.server}/api/backups/${name}`, { headers: { authorization: `Bearer ${store.token}` } })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const url = URL.createObjectURL(await res.blob())
-    el('a', { href: url, download: name }).click()
-    setTimeout(() => URL.revokeObjectURL(url), 10000)
+    await fetchFile(`/api/backups/${name}`, name)
   } catch (err) {
     $('backup-msg').textContent = err.message
   } finally {

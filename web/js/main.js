@@ -1,5 +1,6 @@
 // Entry point: connect/sign-in screen and hash routing between pages (#/overview, #/assistant, ...).
-import { $, api, store, setUnauthorizedHandler } from './core.js'
+import { $, api, el, store, setUnauthorizedHandler } from './core.js'
+import { isDemo } from './demo.js'
 import overview from './pages/overview.js'
 import chats from './pages/chats.js'
 import files from './pages/files.js'
@@ -22,6 +23,12 @@ if (linked && /^https?:\/\//.test(linked)) {
   history.replaceState(null, '', location.pathname)
 }
 
+if (isDemo) {
+  store.token = 'demo'
+  document.querySelector('main').prepend(el('p', { class: 'demo-banner' },
+    'Demo with made-up data. Nothing is saved. ', el('a', { href: '../#install' }, 'Install wagent →')))
+}
+
 function route() {
   current?.leave?.()
   current = null
@@ -38,6 +45,7 @@ function route() {
 }
 
 function signOut() {
+  if (isDemo) return
   store.token = ''
   route()
 }

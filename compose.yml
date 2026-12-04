@@ -17,6 +17,7 @@ services:
     mem_limit: 192m
 
   gateway:
+    image: ghcr.io/fqih/wagent-gateway:${WAGENT_VERSION:-latest}
     build: ./gateway
     restart: unless-stopped
     environment:
@@ -28,6 +29,7 @@ services:
     mem_limit: 256m
 
   agent:
+    image: ghcr.io/fqih/wagent-agent:${WAGENT_VERSION:-latest}
     build:
       context: .
       dockerfile: agent/Dockerfile

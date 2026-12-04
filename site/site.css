@@ -78,3 +78,4 @@ code { font: 0.92em ui-monospace, "SF Mono", Menlo, Consolas, monospace; backgro
 }
 .steps li, ul li { margin-bottom: 0.5rem; }
 footer { text-align: center; padding: 2rem 1rem 3rem; }
+.features { padding-left: 1.1rem; display: grid; gap: 0.6rem; }

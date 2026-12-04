@@ -22,9 +22,22 @@
       <img src="assets/logo-mark.svg" alt="" width="88" height="88">
       <h1>Your own assistant on WhatsApp</h1>
       <p class="lead">Reminders, schedule and money notes in a chat with yourself. Runs on your server, talks to the LLM you choose, and only answers the numbers you allow.</p>
+      <p><a class="button" href="app/?demo">Try the demo</a></p>
     </section>
 
-    <section class="install">
+    <section>
+      <h2>What it does</h2>
+      <ul class="features">
+        <li><strong>Money.</strong> "makan siang 35rb" records an expense. Totals, budgets and a monthly dashboard with CSV export. Every number comes from the database, never from the AI's head.</li>
+        <li><strong>Schedule and reminders.</strong> "besok jam 10 rapat sama Budi, ingetin sejam sebelumnya". Reminders survive restarts and are never sent twice.</li>
+        <li><strong>Files.</strong> Send PDFs and photos; ask "kirimin slip gaji bulan lalu" to get them back. /convert between PDF, Word and images. #sensitive files are encrypted and kept away from the AI.</li>
+        <li><strong>Voice notes and receipts.</strong> Talk instead of typing. Snap a receipt with the caption "struk" and confirm the drafted expense.</li>
+        <li><strong>Asks before deleting.</strong> Anything destructive waits for you to reply <em>ya</em> to that exact message.</li>
+        <li><strong>Your choice of AI.</strong> Any OpenAI-compatible API: OpenRouter, OpenAI, Groq, Ollama, 9Router, LiteLLM.</li>
+      </ul>
+    </section>
+
+    <section class="install" id="install">
       <h2>Install on your server</h2>
       <p class="muted">Any Linux VPS with 1 GB of RAM. Run this over SSH:</p>
       <div class="cmd">

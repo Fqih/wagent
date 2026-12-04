@@ -266,3 +266,4 @@ code { font: 0.9em ui-monospace, "SF Mono", Menlo, Consolas, monospace; backgrou
 .amount-in { color: var(--ok); }
 .amount-out { color: var(--text); }
 .metric[data-state="neg"] { color: var(--danger); }
+.demo-banner { margin: 0 0 1rem; padding: 0.6rem 0.9rem; border-radius: 12px; border: 1px dashed var(--accent); background: var(--accent-soft); font-weight: 500; }
